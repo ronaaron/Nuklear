@@ -15,6 +15,7 @@ nk_command_buffer_init(struct nk_command_buffer *cb,
     NK_ASSERT(b);
     if (!cb || !b) return;
     cb->base = b;
+    cb->clip = nk_null_rect;
     cb->use_clipping = nk_do_clipping ? (int)clip : 0;
     cb->begin = b->allocated;
     cb->end = b->allocated;
