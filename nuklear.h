@@ -7824,6 +7824,9 @@ nk_text_calculate_text_bounds(const struct nk_user_font *font,
 
             text_len++;
             glyph_len = nk_utf_decode(begin + text_len, &unicode, byte_len-text_len);
+			if (glyph_len)
+				glyph_width = font->width(font->userdata, font->height,
+						begin + text_len, glyph_len);
             continue;
         }
 
@@ -7831,6 +7834,9 @@ nk_text_calculate_text_bounds(const struct nk_user_font *font,
             text_len++;
             *glyphs+=1;
             glyph_len = nk_utf_decode(begin + text_len, &unicode, byte_len-text_len);
+			if (glyph_len)
+				glyph_width = font->width(font->userdata, font->height,
+						begin + text_len, glyph_len);
             continue;
         }
 
