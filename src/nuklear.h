@@ -1667,62 +1667,62 @@ NK_API nk_bool nk_window_has_focus(const struct nk_context *ctx);
 */
 NK_API nk_bool nk_window_is_hovered(const struct nk_context *ctx);
 /*/// #### nk_window_is_collapsed
-/// Returns if the window with given name is currently minimized/collapsed
+/// Returns if the window with given ID is currently minimized/collapsed
 /// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~c
-/// int nk_window_is_collapsed(struct nk_context *ctx, const char *name);
+/// int nk_window_is_collapsed(struct nk_context *ctx, nk_hash id);
 /// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ///
 /// Parameter   | Description
 /// ------------|-----------------------------------------------------------
 /// __ctx__     | Must point to an previously initialized `nk_context` struct
-/// __name__    | Identifier of window you want to check if it is collapsed
+/// __id__      | Identifier of window you want to check if it is collapsed
 ///
 /// Returns `true(1)` if current window is minimized and `false(0)` if window not
 /// found or is not minimized
 */
-NK_API nk_bool nk_window_is_collapsed(const struct nk_context *ctx, const char *name);
+NK_API nk_bool nk_window_is_collapsed(const struct nk_context *ctx, nk_hash id);
 /*/// #### nk_window_is_closed
-/// Returns if the window with given name was closed by calling `nk_close`
+/// Returns if the window with given ID was closed by calling `nk_close`
 /// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~c
-/// int nk_window_is_closed(struct nk_context *ctx, const char *name);
+/// int nk_window_is_closed(struct nk_context *ctx, nk_hash id);
 /// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ///
 /// Parameter   | Description
 /// ------------|-----------------------------------------------------------
 /// __ctx__     | Must point to an previously initialized `nk_context` struct
-/// __name__    | Identifier of window you want to check if it is closed
+/// __id__      | Identifier of window you want to check if it is closed
 ///
 /// Returns `true(1)` if current window was closed or `false(0)` window not found or not closed
 */
-NK_API nk_bool nk_window_is_closed(const struct nk_context *ctx, const char* name);
+NK_API nk_bool nk_window_is_closed(const struct nk_context *ctx, nk_hash id);
 /*/// #### nk_window_is_hidden
-/// Returns if the window with given name is hidden
+/// Returns if the window with given ID is hidden
 /// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~c
-/// int nk_window_is_hidden(struct nk_context *ctx, const char *name);
+/// int nk_window_is_hidden(struct nk_context *ctx, nk_hash id);
 /// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ///
 /// Parameter   | Description
 /// ------------|-----------------------------------------------------------
 /// __ctx__     | Must point to an previously initialized `nk_context` struct
-/// __name__    | Identifier of window you want to check if it is hidden
+/// __id__      | Identifier of window you want to check if it is hidden
 ///
 /// Returns `true(1)` if current window is hidden or `false(0)` window not found or visible
 */
-NK_API nk_bool nk_window_is_hidden(const struct nk_context *ctx, const char* name);
+NK_API nk_bool nk_window_is_hidden(const struct nk_context *ctx, nk_hash id);
 /*/// #### nk_window_is_active
 /// Same as nk_window_has_focus for some reason
 /// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~c
-/// int nk_window_is_active(struct nk_context *ctx, const char *name);
+/// int nk_window_is_active(struct nk_context *ctx, nk_hash id);
 /// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ///
 /// Parameter   | Description
 /// ------------|-----------------------------------------------------------
 /// __ctx__     | Must point to an previously initialized `nk_context` struct
-/// __name__    | Identifier of window you want to check if it is active
+/// __id__      | Identifier of window you want to check if it is active
 ///
 /// Returns `true(1)` if current window is active or `false(0)` window not found or not active
 */
-NK_API nk_bool nk_window_is_active(const struct nk_context *ctx, const char* name);
+NK_API nk_bool nk_window_is_active(const struct nk_context *ctx, nk_hash id);
 /*/// #### nk_window_is_any_hovered
 /// Returns if the any window is being hovered
 /// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~c
@@ -4276,6 +4276,7 @@ struct nk_text_edit {
     unsigned char active;
     unsigned char padding1;
     float preferred_x;
+    float layout_width; /* available width for per-paragraph RTL alignment */
     struct nk_text_undo_state undo;
 };
 
@@ -4865,7 +4866,7 @@ struct nk_style_button {
     float disabled_factor;
 	/* ronaaron */
 	unsigned int image_scale; /* pct of rect drawing into; 0 = no scale */
-	nk_text_align image_align;
+	enum nk_text_align image_align;
 
     /* optional user callbacks */
     nk_handle userdata;

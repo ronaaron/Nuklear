@@ -1,5 +1,6 @@
 #include "nuklear.h"
 #include "nuklear_internal.h"
+#include "nuklear_bidi.h"
 
 /* ===============================================================
  *
@@ -60,14 +61,109 @@ nk_textedit_layout_row(struct nk_text_edit_row *r, struct nk_text_edit *edit,
     r->ymax = size.y;
     r->num_chars = glyphs;
 }
+/* Use visual caret positions in editors containing right-to-left text. */
+NK_INTERN nk_bool
+nk_bidi_locate(struct nk_text_edit *edit, float x, float y,
+    const struct nk_user_font *font, float row_height,
+    const struct nk_allocator *allocator, int *cursor)
+{
+    const char *text = nk_str_get_const(&edit->string);
+    int bytes = nk_str_len_char(&edit->string);
+    struct nk_bidi_row row;
+    struct nk_bidi_line line;
+    if (row_height <= 0 || !nk_bidi_has_rtl(text, bytes)) return nk_false;
+    row = nk_bidi_first_row(text, bytes);
+    while (y >= row_height && nk_bidi_next_row(&row, text + bytes))
+        y -= row_height;
+    nk_bidi_line_init(&line, allocator);
+    if (!nk_bidi_line_reserve(&line, row.count)) return nk_false;
+    nk_bidi_layout(&line, row.text, row.bytes, font);
+    *cursor = row.start + nk_bidi_hit(&line, x - nk_bidi_offset(&line, edit->layout_width));
+    nk_bidi_line_free(&line);
+    return nk_true;
+}
+
+NK_INTERN nk_bool
+nk_bidi_navigate(struct nk_text_edit *edit, enum nk_keys key, int shift,
+    const struct nk_user_font *font, const struct nk_allocator *allocator)
+{
+    const char *text;
+    int bytes, target, next_row = -1;
+    struct nk_bidi_row row;
+    struct nk_bidi_line line;
+    float x, preferred_x;
+    nk_bool vertical = key == NK_KEY_UP || key == NK_KEY_DOWN;
+    if (!vertical && key != NK_KEY_LEFT && key != NK_KEY_RIGHT &&
+        key != NK_KEY_TEXT_LINE_START && key != NK_KEY_TEXT_LINE_END)
+        return nk_false;
+    text = nk_str_get_const(&edit->string);
+    bytes = nk_str_len_char(&edit->string);
+    if (!nk_bidi_has_rtl(text, bytes)) return nk_false;
+
+    row = nk_bidi_cursor_row(text, bytes, edit->cursor);
+    nk_bidi_line_init(&line, allocator);
+    if (!nk_bidi_line_reserve(&line, row.count)) return nk_false;
+    nk_bidi_layout(&line, row.text, row.bytes, font);
+    x = nk_bidi_offset(&line, edit->layout_width) + nk_bidi_caret(&line, edit->cursor - row.start);
+    preferred_x = edit->has_preferred_x ? edit->preferred_x : x;
+    target = edit->cursor;
+    if (vertical) {
+        next_row = NK_MAX(0, row.index + (key == NK_KEY_UP ? -1 : 1));
+    } else if (key == NK_KEY_TEXT_LINE_START || key == NK_KEY_TEXT_LINE_END) {
+        target = row.start + nk_bidi_hit(&line, key == NK_KEY_TEXT_LINE_START ? -1 : line.width + 1);
+    } else {
+        int i;
+        nk_bool right = key == NK_KEY_RIGHT;
+        float distance = 1e30f;
+        float caret = nk_bidi_caret(&line, edit->cursor - row.start);
+        for (i = 0; i <= line.count; ++i) {
+            float delta = nk_bidi_caret(&line, i) - caret;
+            if (!right) delta = -delta;
+            if (delta > .01f && delta < distance) {
+                distance = delta;
+                target = row.start + i;
+            }
+        }
+        if (distance == 1e30f) next_row = row.index + (right ? 1 : -1);
+    }
+    if (next_row >= 0) {
+        int current = row.index;
+        if (next_row < current) row = nk_bidi_first_row(text, bytes);
+        while (row.index < next_row && nk_bidi_next_row(&row, text + bytes)) {}
+        if (vertical || row.index == next_row) {
+            float hit;
+            if (!nk_bidi_line_reserve(&line, row.count)) {
+                nk_bidi_line_free(&line);
+                return nk_false;
+            }
+            nk_bidi_layout(&line, row.text, row.bytes, font);
+            if (vertical) hit = preferred_x - nk_bidi_offset(&line, edit->layout_width);
+            else hit = key == NK_KEY_RIGHT ? -1 : line.width + 1;
+            target = row.start + nk_bidi_hit(&line, hit);
+        }
+    }
+    nk_bidi_line_free(&line);
+    edit->has_preferred_x = vertical;
+    if (vertical) edit->preferred_x = preferred_x;
+    if (shift) {
+        if (edit->select_start == edit->select_end) edit->select_start = edit->cursor;
+        edit->select_end = target;
+    } else edit->select_start = edit->select_end = target;
+    edit->cursor = target;
+    return nk_true;
+}
+
 NK_INTERN int
 nk_textedit_locate_coord(struct nk_text_edit *edit, float x, float y,
-    const struct nk_user_font *font, float row_height)
+    const struct nk_user_font *font, float row_height,
+    const struct nk_allocator *allocator)
 {
     struct nk_text_edit_row r;
     int n = edit->string.len;
     float base_y = 0, prev_x;
     int i=0, k;
+
+    if (nk_bidi_locate(edit, x, y, font, row_height, allocator, &i)) return i;
 
     r.x0 = r.x1 = 0;
     r.ymin = r.ymax = 0;
@@ -122,22 +218,24 @@ nk_textedit_locate_coord(struct nk_text_edit *edit, float x, float y,
 }
 NK_LIB void
 nk_textedit_click(struct nk_text_edit *state, float x, float y,
-    const struct nk_user_font *font, float row_height)
+    const struct nk_user_font *font, float row_height,
+    const struct nk_allocator *allocator)
 {
     /* API click: on mouse down, move the cursor to the clicked location,
      * and reset the selection */
-    state->cursor = nk_textedit_locate_coord(state, x, y, font, row_height);
+    state->cursor = nk_textedit_locate_coord(state, x, y, font, row_height, allocator);
     state->select_start = state->cursor;
     state->select_end = state->cursor;
     state->has_preferred_x = 0;
 }
 NK_LIB void
 nk_textedit_drag(struct nk_text_edit *state, float x, float y,
-    const struct nk_user_font *font, float row_height)
+    const struct nk_user_font *font, float row_height,
+    const struct nk_allocator *allocator)
 {
     /* API drag: on mouse drag, move the cursor and selection endpoint
      * to the clicked location */
-    int p = nk_textedit_locate_coord(state, x, y, font, row_height);
+    int p = nk_textedit_locate_coord(state, x, y, font, row_height, allocator);
     if (state->select_start == state->select_end)
         state->select_start = state->cursor;
     state->cursor = state->select_end = p;
@@ -353,9 +451,9 @@ nk_textedit_paste(struct nk_text_edit *state, char const *ctext, int len)
 
     /* try to insert the characters */
     glyphs = nk_utf_len(ctext, len);
-    if (nk_str_insert_text_char(&state->string, state->cursor, text, len)) {
+    if (nk_str_insert_at_rune(&state->string, state->cursor, text, len)) {
         nk_textedit_makeundo_insert(state, state->cursor, glyphs);
-        state->cursor += len;
+        state->cursor += glyphs;
         state->has_preferred_x = 0;
         return 1;
     }
@@ -415,8 +513,10 @@ nk_textedit_text(struct nk_text_edit *state, const char *text, int total_len)
 }
 NK_LIB void
 nk_textedit_key(struct nk_text_edit *state, enum nk_keys key, int shift_mod,
-    const struct nk_user_font *font, float row_height)
+    const struct nk_user_font *font, float row_height,
+    const struct nk_allocator *allocator)
 {
+    if (nk_bidi_navigate(state, key, shift_mod, font, allocator)) return;
 retry:
     switch (key)
     {
@@ -998,7 +1098,7 @@ nk_textedit_init_fixed(struct nk_text_edit *state, void *memory, nk_size size)
     nk_str_init_fixed(&state->string, memory, size);
 }
 NK_API void
-nk_textedit_init(struct nk_text_edit *state, struct nk_allocator *alloc, nk_size size)
+nk_textedit_init(struct nk_text_edit *state, const struct nk_allocator *alloc, nk_size size)
 {
     NK_ASSERT(state);
     NK_ASSERT(alloc);

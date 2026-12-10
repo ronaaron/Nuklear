@@ -191,7 +191,7 @@ nk_labelfv_colored(struct nk_context *ctx, nk_flags flags,
 {
     char buf[256];
     nk_strfmt(buf, NK_LEN(buf), fmt, args);
-    nk_label_colored(ctx, buf, flags, color);
+    nk_text_colored(ctx, buf, nk_strlen(buf), flags, color);
 }
 
 NK_API void
@@ -200,7 +200,7 @@ nk_labelfv_colored_wrap(struct nk_context *ctx, struct nk_color color,
 {
     char buf[256];
     nk_strfmt(buf, NK_LEN(buf), fmt, args);
-    nk_label_colored_wrap(ctx, buf, color);
+    nk_text_wrap_colored(ctx, buf, nk_strlen(buf), color);
 }
 
 NK_API void
@@ -208,7 +208,7 @@ nk_labelfv(struct nk_context *ctx, nk_flags flags, const char *fmt, va_list args
 {
     char buf[256];
     nk_strfmt(buf, NK_LEN(buf), fmt, args);
-    nk_label(ctx, buf, flags);
+    nk_text(ctx, buf, nk_strlen(buf), flags);
 }
 
 NK_API void
@@ -216,7 +216,7 @@ nk_labelfv_wrap(struct nk_context *ctx, const char *fmt, va_list args)
 {
     char buf[256];
     nk_strfmt(buf, NK_LEN(buf), fmt, args);
-    nk_label_wrap(ctx, buf);
+    nk_text_wrap(ctx, buf, nk_strlen(buf));
 }
 
 NK_API void

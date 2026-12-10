@@ -1,5 +1,6 @@
 #include "nuklear.h"
 #include "nuklear_internal.h"
+#include "nuklear_bidi.h"
 
 /* ===============================================================
  *
@@ -151,6 +152,105 @@ nk_edit_draw_text(struct nk_command_buffer *out,
             &txt, NK_TEXT_LEFT, font);
     }}
 }
+/* Draw glyphs and selection using the same positions as caret navigation. */
+NK_INTERN nk_bool
+nk_bidi_draw(struct nk_text_edit *edit, struct nk_command_buffer *out,
+    struct nk_rect area, struct nk_rect clip, struct nk_rect bounds,
+    const struct nk_style_edit *style, const struct nk_user_font *font,
+    nk_flags flags, nk_flags state, float row_height, nk_bool follow, struct nk_input *in,
+    const struct nk_allocator *allocator)
+{
+    const char *text = nk_str_get_const(&edit->string);
+    int bytes = nk_str_len_char(&edit->string), max_count = 0, rows;
+    struct nk_bidi_row row, current;
+    struct nk_bidi_line line;
+    float caret_x, caret_y;
+    int selection_begin, selection_end;
+    struct nk_color fg, sel_fg, sel_bg, cursor;
+    if (!nk_bidi_has_rtl(text, bytes)) return nk_false;
+    row = current = nk_bidi_first_row(text, bytes);
+    do {
+        max_count = NK_MAX(max_count, row.count);
+        if (row.start <= edit->cursor) current = row;
+    } while (nk_bidi_next_row(&row, text + bytes));
+    rows = row.index + 1;
+    nk_bidi_line_init(&line, allocator);
+    if (!nk_bidi_line_reserve(&line, max_count)) return nk_false;
+
+    nk_bidi_layout(&line, current.text, current.bytes, font);
+    caret_x = nk_bidi_offset(&line, area.w) + nk_bidi_caret(&line, edit->cursor - current.start);
+    caret_y = (float)current.index * row_height;
+    if (flags & NK_EDIT_NO_HORIZONTAL_SCROLL) edit->scrollbar.x = 0;
+    if (follow) {
+        if (!(flags & NK_EDIT_NO_HORIZONTAL_SCROLL)) {
+            if (caret_x < edit->scrollbar.x)
+                edit->scrollbar.x = NK_MAX(0, caret_x - area.w * .25f);
+            if (caret_x > edit->scrollbar.x + area.w)
+                edit->scrollbar.x = NK_MAX(0, caret_x - area.w * .75f);
+        }
+        if (caret_y < edit->scrollbar.y) edit->scrollbar.y = caret_y;
+        if (caret_y + row_height > edit->scrollbar.y + area.h)
+            edit->scrollbar.y = NK_MAX(0, caret_y + row_height - area.h);
+    }
+    if (flags & NK_EDIT_MULTILINE) {
+        struct nk_rect scroll = area;
+        nk_flags ws;
+        nk_bool hovered = in && nk_input_is_mouse_hovering_rect(in, area);
+        scroll.x = bounds.x + bounds.w - style->border - style->scrollbar_size.x;
+        scroll.w = style->scrollbar_size.x;
+        edit->scrollbar.y = nk_do_scrollbarv(&ws, out, scroll, hovered,
+            edit->scrollbar.y, (float)rows * row_height, area.h * .1f, area.h * .01f,
+            &style->scrollbar, in, font);
+        if (hovered && edit->active) in->mouse.scroll_delta.y = 0;
+    } else edit->scrollbar.y = 0;
+
+    fg = edit->active ? style->text_active :
+        (state & NK_WIDGET_STATE_HOVER) ? style->text_hover : style->text_normal;
+    sel_fg = edit->active ? style->selected_text_hover : style->selected_text_normal;
+    sel_bg = edit->active ? style->selected_hover : style->selected_normal;
+    cursor = edit->active ? style->cursor_hover : style->cursor_normal;
+    fg = nk_rgb_factor(fg, style->color_factor);
+    sel_fg = nk_rgb_factor(sel_fg, style->color_factor);
+    sel_bg = nk_rgb_factor(sel_bg, style->color_factor);
+    cursor = nk_rgb_factor(cursor, style->color_factor);
+    selection_begin = NK_MIN(edit->select_start, edit->select_end);
+    selection_end = NK_MAX(edit->select_start, edit->select_end);
+
+    nk_push_scissor(out, clip);
+    row = nk_bidi_first_row(text, bytes);
+    do {
+        float y = area.y + (float)row.index * row_height - edit->scrollbar.y;
+        float offset;
+        int i;
+        if (y > clip.y + clip.h) break;
+        if (y + row_height < clip.y) continue;
+        nk_bidi_layout(&line, row.text, row.bytes, font);
+        offset = nk_bidi_offset(&line, area.w);
+        for (i = 0; i < line.count; ++i) {
+            int index = line.glyphs[i].visual;
+            const struct nk_bidi_glyph *glyph = &line.glyphs[index];
+            nk_bool selected;
+            struct nk_rect box;
+            char utf8[NK_UTF_SIZE];
+            int len;
+            if (glyph->hidden) continue;
+            selected = edit->active && row.start + index >= selection_begin &&
+                row.start + index < selection_end;
+            box = nk_rect(area.x + offset + glyph->x - edit->scrollbar.x, y,
+                NK_MAX(glyph->width, font->height * 2), row_height);
+            if (selected && glyph->width > 0)
+                nk_fill_rect(out, nk_rect(box.x, y, glyph->width, row_height), 0, sel_bg);
+            len = nk_utf_encode(glyph->shaped, utf8, NK_UTF_SIZE);
+            nk_draw_text(out, box, utf8, len, font, nk_rgba(0,0,0,0), selected ? sel_fg : fg);
+        }
+    } while (nk_bidi_next_row(&row, text + bytes));
+    if (edit->active && selection_begin == selection_end)
+        nk_fill_rect(out, nk_rect(area.x + caret_x - edit->scrollbar.x,
+            area.y + caret_y - edit->scrollbar.y, style->cursor_size, row_height), 0, cursor);
+    nk_bidi_line_free(&line);
+    return nk_true;
+}
+
 NK_LIB nk_flags
 nk_do_edit(nk_flags *state, struct nk_command_buffer *out,
     struct nk_rect bounds, nk_flags flags, nk_plugin_filter filter,
@@ -164,6 +264,7 @@ nk_do_edit(nk_flags *state, struct nk_command_buffer *out,
     char is_hovered = 0;
     char select_all = 0;
     char cursor_follow = 0;
+    const struct nk_allocator *allocator;
     struct nk_rect old_clip;
     struct nk_rect clip;
 
@@ -217,6 +318,11 @@ nk_do_edit(nk_flags *state, struct nk_command_buffer *out,
     if (prev_state != edit->active)
         ret |= (edit->active) ? NK_EDIT_ACTIVATED: NK_EDIT_DEACTIVATED;
 
+    edit->layout_width = NK_MAX(0, area.w - style->cursor_size);
+    allocator = &edit->string.buffer.pool;
+    if ((!allocator->alloc || !allocator->free) && out->base)
+        allocator = &out->base->pool;
+
     /* handle user input */
     if (edit->active && in)
     {
@@ -230,15 +336,15 @@ nk_do_edit(nk_flags *state, struct nk_command_buffer *out,
             nk_textedit_select_all(edit);
         } else if (is_hovered && in->mouse.buttons[NK_BUTTON_LEFT].down &&
             in->mouse.buttons[NK_BUTTON_LEFT].clicked) {
-            nk_textedit_click(edit, mouse_x, mouse_y, font, row_height);
+            nk_textedit_click(edit, mouse_x, mouse_y, font, row_height, allocator);
         } else if (is_hovered && in->mouse.buttons[NK_BUTTON_LEFT].down &&
             nk_input_is_mouse_moved(in)) {
-            nk_textedit_drag(edit, mouse_x, mouse_y, font, row_height);
+            nk_textedit_drag(edit, mouse_x, mouse_y, font, row_height, allocator);
             cursor_follow = nk_true;
         } else if (is_hovered && in->mouse.buttons[NK_BUTTON_RIGHT].clicked &&
             in->mouse.buttons[NK_BUTTON_RIGHT].down) {
-            nk_textedit_key(edit, NK_KEY_TEXT_WORD_LEFT, nk_false, font, row_height);
-            nk_textedit_key(edit, NK_KEY_TEXT_WORD_RIGHT, nk_true, font, row_height);
+            nk_textedit_key(edit, NK_KEY_TEXT_WORD_LEFT, nk_false, font, row_height, allocator);
+            nk_textedit_key(edit, NK_KEY_TEXT_WORD_RIGHT, nk_true, font, row_height, allocator);
             cursor_follow = nk_true;
         }
 
@@ -247,7 +353,7 @@ nk_do_edit(nk_flags *state, struct nk_command_buffer *out,
         for (i = 0; i < NK_KEY_MAX; ++i) {
             if (i == NK_KEY_ENTER || i == NK_KEY_TAB) continue; /* special case */
             if (nk_input_is_key_pressed(in, (enum nk_keys)i)) {
-                nk_textedit_key(edit, (enum nk_keys)i, shift_mod, font, row_height);
+                nk_textedit_key(edit, (enum nk_keys)i, shift_mod, font, row_height, allocator);
                 cursor_follow = nk_true;
             }
         }
@@ -287,8 +393,11 @@ nk_do_edit(nk_flags *state, struct nk_command_buffer *out,
             int begin = NK_MIN(b, e);
             int end = NK_MAX(b, e);
             text = nk_str_at_const(&edit->string, begin, &unicode, &glyph_len);
-            if (edit->clip.copy)
-                edit->clip.copy(edit->clip.userdata, text, end - begin);
+            if (edit->clip.copy && text && end > begin) {
+                const char *last = nk_str_at_const(&edit->string, end, &unicode, &glyph_len);
+                if (!last) last = nk_str_get_const(&edit->string) + nk_str_len_char(&edit->string);
+                edit->clip.copy(edit->clip.userdata, text, (int)(last - text));
+            }
             if (cut && !(flags & NK_EDIT_READ_ONLY)){
                 nk_textedit_cut(edit);
                 cursor_follow = nk_true;
@@ -345,7 +454,12 @@ nk_do_edit(nk_flags *state, struct nk_command_buffer *out,
     }}
 
 
-    area.w = NK_MAX(0, area.w - style->cursor_size);
+    area.w = edit->layout_width;
+    if (nk_bidi_draw(edit, out, area, clip, bounds, style, font, flags,
+        *state, row_height, cursor_follow, in, allocator)) {
+        nk_push_scissor(out, old_clip);
+        return ret;
+    }
     if (edit->active)
     {
         int total_lines = 1;

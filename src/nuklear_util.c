@@ -233,7 +233,7 @@ nk_strtof(const char *str, const char **endptr)
 {
     float float_value;
     double double_value;
-    double_value = NK_STRTOD(str, endptr);
+    double_value = nk_strtod(str, endptr);
     float_value = (float)double_value;
     return float_value;
 }
@@ -998,7 +998,7 @@ nk_murmur_hash(const void * key, int len, nk_hash seed)
 #endif
 #ifdef NK_INCLUDE_STANDARD_IO
 NK_LIB char*
-nk_file_load(const char* path, nk_size* siz, struct nk_allocator *alloc)
+nk_file_load(const char* path, nk_size* siz, const struct nk_allocator *alloc)
 {
     char *buf;
     FILE *fd;

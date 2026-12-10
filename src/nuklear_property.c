@@ -127,7 +127,7 @@ nk_property_save(struct nk_property_variant *variant, char *buffer, int len)
         break;
     case NK_PROPERTY_DOUBLE:
         nk_string_float_limit(buffer, NK_MAX_FLOAT_PRECISION);
-        variant->value.d = NK_STRTOD(buffer, 0);
+        variant->value.d = nk_strtod(buffer, 0);
         variant->value.d = NK_CLAMP(variant->min_value.d, variant->value.d, variant->max_value.d);
         break;
     }
