@@ -233,7 +233,7 @@ nk_strtof(const char *str, const char **endptr)
 {
     float float_value;
     double double_value;
-    double_value = NK_STRTOD(str, endptr);
+    double_value = nk_strtod(str, endptr);
     float_value = (float)double_value;
     return float_value;
 }
@@ -998,7 +998,7 @@ nk_murmur_hash(const void * key, int len, nk_hash seed)
 #endif
 #ifdef NK_INCLUDE_STANDARD_IO
 NK_LIB char*
-nk_file_load(const char* path, nk_size* siz, struct nk_allocator *alloc)
+nk_file_load(const char* path, nk_size* siz, const struct nk_allocator *alloc)
 {
     char *buf;
     FILE *fd;
@@ -1111,6 +1111,9 @@ nk_text_calculate_text_bounds(const struct nk_user_font *font,
 
             text_len++;
             glyph_len = nk_utf_decode(begin + text_len, &unicode, byte_len-text_len);
+			if (glyph_len)
+				glyph_width = font->width(font->userdata, font->height,
+						begin + text_len, glyph_len);
             continue;
         }
 
@@ -1118,6 +1121,9 @@ nk_text_calculate_text_bounds(const struct nk_user_font *font,
             text_len++;
             *glyphs+=1;
             glyph_len = nk_utf_decode(begin + text_len, &unicode, byte_len-text_len);
+			if (glyph_len)
+				glyph_width = font->width(font->userdata, font->height,
+						begin + text_len, glyph_len);
             continue;
         }
 

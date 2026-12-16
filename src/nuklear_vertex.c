@@ -1,5 +1,6 @@
 #include "nuklear.h"
 #include "nuklear_internal.h"
+#include "nuklear_bidi.h"
 
 /* ===============================================================
  *
@@ -1125,7 +1126,8 @@ nk_draw_list_push_rect_uv(struct nk_draw_list *list, struct nk_vec2 a,
 NK_API void 
 nk_draw_list_add_special(struct nk_draw_list* list, const struct nk_command_special *s)
 {
-	nk_draw_command *cmd = nk_draw_list_push_command(list, nk_null_rect, list->config.tex_null.texture);
+#ifdef NK_INCLUDE_COMMAND_USERDATA
+	struct nk_draw_command *cmd = nk_draw_list_push_command(list, nk_null_rect, list->config.tex_null.texture);
 	if (cmd)
 	{
 		if (!list->cmd_count) {
@@ -1137,6 +1139,9 @@ nk_draw_list_add_special(struct nk_draw_list* list, const struct nk_command_spec
 		cmd->special = s->command;
 		cmd->userdata.ptr = (void*) s;
 	}
+#else
+    NK_UNUSED(s);
+#endif
     nk_draw_list_path_clear(list);
 }
 
@@ -1162,146 +1167,32 @@ nk_draw_list_add_image(struct nk_draw_list *list, struct nk_image texture,
             nk_vec2(0.0f, 0.0f), nk_vec2(1.0f, 1.0f),color);
 }
 
-/* 
- * RTL text handling. Properly reverse RTL sequences so they print on screen correctly
- */
-static int nk_rune_rtl(nk_rune rune)
+/* Draw a right-to-left paragraph in visual order. */
+NK_INTERN nk_bool
+nk_draw_list_add_bidi_text(struct nk_draw_list *list, const struct nk_user_font *font,
+    struct nk_rect rect, const char *text, int len, float height, struct nk_color fg)
 {
-	return (rune >= 0x0590 && rune <= 0x05FF) /* Hebrew */
-		|| (rune >= 0x0600 && rune <= 0x07BF) /* Arabic, Thana */
-		|| (rune >= 0x0870 && rune <= 0x08FF) /* Arabic Extended  */
-		|| (rune == 0x202B)
-		;
-}
-
-static int nk_sym(nk_rune rune)
-{
-	return rune==0x27 || rune ==0x22 || 
-		(rune >= 0x30 && rune <= 0x39) ||
-		rune == 0x28 || rune == 0x29 ||
-		rune == 0x5B || rune == 0x5D ;
-}
-
-static int nk_num(nk_rune rune) {
-	return	(rune >= 0x30 && rune <= 0x39) || (rune >= 0x23 && rune <= 0x26) || rune == 0x2C;
-}
-
-static int nk_ws_punct(nk_rune rune)
-{ 
-	return (rune < 0x40) /* || (rune>=0x3A && rune <= 0x40) */
-		|| (rune>=0x5B && rune <= 0x60) 
-		|| (rune>=0x78 && rune <= 0x7E) ;
-}
-
-static int nk_trailing_ws(nk_rune* unicode, int start)
-{
-	nk_rune rune = unicode[start];
-	while (start > 0 && rune<0x30)
-	{
-		--start;
-		rune = unicode[start];
-	}
-	return start;
-}
-
-static void nk_reverse_rtl(nk_rune *unicode, int start, int end)
-{
-	int os = start; 
-	int oe = end;
-	nk_rune rune;
-	while (start < end)
-	{
-		rune = unicode[start];
-		unicode[start] = unicode[end];
-		unicode[end] = rune;
-		++start;
-		--end;
-	}
-	/* now scan the run again, re-reversing any number+symbol runs */
-	start = os; end = oe;
-	while (start < end)
-	{
-		/* scan to number */
-		rune = unicode[start];
-		if (nk_num(rune))
-		{
-			os = start;
-			oe = start;
-			while (nk_num(rune) && (oe<end))
-			{
-				rune = unicode[++oe];
-			}
-			--oe;
-			start = oe;
-			/* reverse from os to oe: */
-			while (os < oe)
-			{
-				rune = unicode[os];
-				unicode[os] = unicode[oe];
-				unicode[oe] = rune;
-				++os;
-				--oe;
-			}
-		}
-		++start;
-	}
-}
-
-/* 
- * Decode the entire string from UTF-8 into Unicode,
- * then reverse any RTL sequences.
- *
- * Assumes: 'unicode' is a buffer 'len' long
- */
-static int nk_utf_decode_string_rtl(const char *text, nk_rune *unicode, int len)
-{
-	int glyph_len = 0;
-	int rtl_start = -1;
-	int cur_glyph = 0;
-	int decoded = 0;
-	nk_rune rune;
-
-	while (len>0)
-	{
-    	glyph_len = nk_utf_decode(text, unicode+decoded, len);
-		if (!glyph_len) break;
-		text += glyph_len;
-		len -= glyph_len;
-		rune = unicode[decoded];
-
-		if (rtl_start == -1)
-		{
-			if (nk_rune_rtl(rune))
-			{
-				/* back up over quotes, parens, brackets */
-				int run = decoded;
-				while (run > 0)
-				{
-					nk_rune prev_rune = unicode[run-1];
-					if (!nk_sym(prev_rune)) 
-						break;
-					else
-						--run;
-				}
-				rtl_start = run;
-			}
-		}
-		else
-		{
-			if (!nk_ws_punct(rune) && !nk_rune_rtl(rune))
-			{
-				/* ended the rtl run at (decoded-1) - trailing ws */
-				nk_reverse_rtl(unicode, rtl_start, nk_trailing_ws(unicode, decoded-1));
-				rtl_start = -1;
-			}
-		}
-		++decoded;
-	}
-	if (rtl_start != -1)
-	{
-		nk_reverse_rtl(unicode, rtl_start, nk_trailing_ws(unicode, decoded-1));
-	}
-	return decoded;
+    struct nk_bidi_row row = nk_bidi_first_row(text, len);
+    struct nk_bidi_line line;
+    int i;
+    nk_bidi_line_init(&line, &list->buffer->pool);
+    if (!nk_bidi_line_reserve(&line, row.count)) return nk_false;
+    nk_bidi_layout(&line, text, row.bytes, font);
+    for (i = 0; i < line.count; ++i) {
+        const struct nk_bidi_glyph *glyph = &line.glyphs[line.glyphs[i].visual];
+        struct nk_user_font_glyph g;
+        float x, y;
+        if (glyph->hidden) continue;
+        font->query(font->userdata, height, &g, glyph->shaped, 0);
+        if (!font->texture.id) continue;
+        nk_draw_list_push_image(list, font->texture);
+        x = rect.x + glyph->x + g.offset.x;
+        y = rect.y + g.offset.y;
+        nk_draw_list_push_rect_uv(list, nk_vec2(x,y), nk_vec2(x + g.width,y + g.height),
+            g.uv[0], g.uv[1], fg);
+    }
+    nk_bidi_line_free(&line);
+    return nk_true;
 }
 
 NK_API void
@@ -1318,30 +1209,30 @@ nk_draw_list_add_text(struct nk_draw_list *list, const struct nk_user_font *font
     struct nk_user_font_glyph g;
 
     NK_ASSERT(list);
-    if (!list || !len || !text) return;
+    if (!list || len <= 0 || !text) return;
     if (!NK_INTERSECT(rect.x, rect.y, rect.w, rect.h,
         list->clip_rect.x, list->clip_rect.y, list->clip_rect.w, list->clip_rect.h)) return;
 
-    nk_draw_list_push_image(list, font->texture);
-
-    x = rect.x;
-
-	/* reverse all RTL sequences */
-    glyph_len = nk_utf_decode(text, &unicode, len);
-	if (!glyph_len) return;
-	
-
-    /* draw every glyph image */
     fg.a = (nk_byte)((float)fg.a * list->config.global_alpha);
+    if (nk_bidi_has_rtl(text, len) &&
+        nk_draw_list_add_bidi_text(list, font, rect, text, len, font_height, fg))
+        return;
+
+    nk_draw_list_push_image(list, font->texture);
+    x = rect.x;
+    glyph_len = nk_utf_decode(text, &unicode, len);
+
     while (text_len < len && glyph_len) {
         float gx, gy, gh, gw;
         float char_width = 0;
         if (unicode == NK_UTF_INVALID) break;
 
         /* query currently drawn glyph information */
-        next_glyph_len = nk_utf_decode(text + text_len + glyph_len, &next, (int)len - text_len);
+        next = 0;
+        next_glyph_len = nk_utf_decode(text + text_len + glyph_len, &next,
+            len - text_len - glyph_len);
         font->query(font->userdata, font_height, &g, unicode,
-                    (next == NK_UTF_INVALID) ? '\0' : next);
+                    (next_glyph_len && next != NK_UTF_INVALID) ? next : 0);
 
 		/* if the font texture has changed, push the new one */
 		/* invalid texture */

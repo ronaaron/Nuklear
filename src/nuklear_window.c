@@ -43,7 +43,7 @@ nk_free_window(struct nk_context *ctx, struct nk_window *win)
     nk_free_page_element(ctx, pe);}
 }
 NK_LIB struct nk_window*
-nk_find_window(struct nk_context *ctx, nk_hash id)
+nk_find_window(const struct nk_context *ctx, nk_hash id)
 {
     struct nk_window *iter;
     iter = ctx->begin;
@@ -464,7 +464,7 @@ nk_item_is_any_active(const struct nk_context *ctx)
     return any_hovered || any_active;
 }
 NK_API nk_bool
-nk_window_is_collapsed(struct nk_context *ctx, nk_hash id)
+nk_window_is_collapsed(const struct nk_context *ctx, nk_hash id)
 {
     struct nk_window *win;
     NK_ASSERT(ctx);
@@ -475,7 +475,7 @@ nk_window_is_collapsed(struct nk_context *ctx, nk_hash id)
     return win->flags & NK_WINDOW_MINIMIZED;
 }
 NK_API nk_bool
-nk_window_is_closed(struct nk_context *ctx, nk_hash id)
+nk_window_is_closed(const struct nk_context *ctx, nk_hash id)
 {
     struct nk_window *win;
     NK_ASSERT(ctx);
@@ -486,7 +486,7 @@ nk_window_is_closed(struct nk_context *ctx, nk_hash id)
     return (win->flags & NK_WINDOW_CLOSED);
 }
 NK_API nk_bool
-nk_window_is_hidden(struct nk_context *ctx, nk_hash id)
+nk_window_is_hidden(const struct nk_context *ctx, nk_hash id)
 {
     struct nk_window *win;
     NK_ASSERT(ctx);
@@ -497,7 +497,7 @@ nk_window_is_hidden(struct nk_context *ctx, nk_hash id)
     return (win->flags & NK_WINDOW_HIDDEN);
 }
 NK_API nk_bool
-nk_window_is_active(struct nk_context *ctx, nk_hash id)
+nk_window_is_active(const struct nk_context *ctx, nk_hash id)
 {
     struct nk_window *win;
     NK_ASSERT(ctx);

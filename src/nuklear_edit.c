@@ -1,5 +1,7 @@
 #include "nuklear.h"
 #include "nuklear_internal.h"
+#include "nuklear_bidi.h"
+
 /* ===============================================================
  *
  *                          FILTER
@@ -946,8 +948,3 @@ nk_edit_string_zero_terminated(struct nk_context *ctx, nk_flags flags,
     buffer[NK_MIN(NK_MAX(max-1,0), len)] = '\0';
     return result;
 }
-
-
-
-
-

@@ -1857,62 +1857,62 @@ NK_API nk_bool nk_window_has_focus(const struct nk_context *ctx);
 */
 NK_API nk_bool nk_window_is_hovered(const struct nk_context *ctx);
 /*/// #### nk_window_is_collapsed
-/// Returns if the window with given name is currently minimized/collapsed
+/// Returns if the window with given ID is currently minimized/collapsed
 /// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~c
-/// int nk_window_is_collapsed(struct nk_context *ctx, const char *name);
+/// int nk_window_is_collapsed(struct nk_context *ctx, nk_hash id);
 /// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ///
 /// Parameter   | Description
 /// ------------|-----------------------------------------------------------
 /// __ctx__     | Must point to an previously initialized `nk_context` struct
-/// __name__    | Identifier of window you want to check if it is collapsed
+/// __id__      | Identifier of window you want to check if it is collapsed
 ///
 /// Returns `true(1)` if current window is minimized and `false(0)` if window not
 /// found or is not minimized
 */
-NK_API nk_bool nk_window_is_collapsed(const struct nk_context *ctx, const char *name);
+NK_API nk_bool nk_window_is_collapsed(const struct nk_context *ctx, nk_hash id);
 /*/// #### nk_window_is_closed
-/// Returns if the window with given name was closed by calling `nk_close`
+/// Returns if the window with given ID was closed by calling `nk_close`
 /// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~c
-/// int nk_window_is_closed(struct nk_context *ctx, const char *name);
+/// int nk_window_is_closed(struct nk_context *ctx, nk_hash id);
 /// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ///
 /// Parameter   | Description
 /// ------------|-----------------------------------------------------------
 /// __ctx__     | Must point to an previously initialized `nk_context` struct
-/// __name__    | Identifier of window you want to check if it is closed
+/// __id__      | Identifier of window you want to check if it is closed
 ///
 /// Returns `true(1)` if current window was closed or `false(0)` window not found or not closed
 */
-NK_API nk_bool nk_window_is_closed(const struct nk_context *ctx, const char* name);
+NK_API nk_bool nk_window_is_closed(const struct nk_context *ctx, nk_hash id);
 /*/// #### nk_window_is_hidden
-/// Returns if the window with given name is hidden
+/// Returns if the window with given ID is hidden
 /// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~c
-/// int nk_window_is_hidden(struct nk_context *ctx, const char *name);
+/// int nk_window_is_hidden(struct nk_context *ctx, nk_hash id);
 /// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ///
 /// Parameter   | Description
 /// ------------|-----------------------------------------------------------
 /// __ctx__     | Must point to an previously initialized `nk_context` struct
-/// __name__    | Identifier of window you want to check if it is hidden
+/// __id__      | Identifier of window you want to check if it is hidden
 ///
 /// Returns `true(1)` if current window is hidden or `false(0)` window not found or visible
 */
-NK_API nk_bool nk_window_is_hidden(const struct nk_context *ctx, const char* name);
+NK_API nk_bool nk_window_is_hidden(const struct nk_context *ctx, nk_hash id);
 /*/// #### nk_window_is_active
 /// Same as nk_window_has_focus for some reason
 /// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~c
-/// int nk_window_is_active(struct nk_context *ctx, const char *name);
+/// int nk_window_is_active(struct nk_context *ctx, nk_hash id);
 /// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ///
 /// Parameter   | Description
 /// ------------|-----------------------------------------------------------
 /// __ctx__     | Must point to an previously initialized `nk_context` struct
-/// __name__    | Identifier of window you want to check if it is active
+/// __id__      | Identifier of window you want to check if it is active
 ///
 /// Returns `true(1)` if current window is active or `false(0)` window not found or not active
 */
-NK_API nk_bool nk_window_is_active(const struct nk_context *ctx, const char* name);
+NK_API nk_bool nk_window_is_active(const struct nk_context *ctx, nk_hash id);
 /*/// #### nk_window_is_any_hovered
 /// Returns if the any window is being hovered
 /// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~c
@@ -5057,7 +5057,7 @@ struct nk_style_button {
     float disabled_factor;
 	/* ronaaron */
 	unsigned int image_scale; /* pct of rect drawing into; 0 = no scale */
-	nk_text_align image_align;
+	enum nk_text_align image_align;
 
     /* optional user callbacks */
     nk_handle userdata;
@@ -6158,11 +6158,11 @@ enum nk_window_insert_location {
 NK_LIB void *nk_create_window(struct nk_context *ctx);
 NK_LIB void nk_remove_window(struct nk_context*, struct nk_window*);
 NK_LIB void nk_free_window(struct nk_context *ctx, struct nk_window *win);
-NK_LIB struct nk_window *nk_find_window(struct nk_context *ctx, nk_hash hash, const char *name);
+NK_LIB struct nk_window *nk_find_window(const struct nk_context *ctx, nk_hash id);
 NK_LIB void nk_insert_window(struct nk_context *ctx, struct nk_window *win, enum nk_window_insert_location loc);
 
 /* pool */
-NK_LIB void nk_pool_init(struct nk_pool *pool, struct nk_allocator *alloc, unsigned int capacity);
+NK_LIB void nk_pool_init(struct nk_pool *pool, const struct nk_allocator *alloc, unsigned int capacity);
 NK_LIB void nk_pool_free(struct nk_pool *pool);
 NK_LIB void nk_pool_init_fixed(struct nk_pool *pool, void *memory, nk_size size);
 NK_LIB struct nk_page_element *nk_pool_alloc(struct nk_pool *pool);
@@ -6199,7 +6199,7 @@ NK_LIB void nk_row_layout(struct nk_context *ctx, enum nk_layout_format fmt, flo
 NK_LIB void nk_panel_alloc_row(const struct nk_context *ctx, struct nk_window *win);
 NK_LIB void nk_layout_widget_space(struct nk_rect *bounds, const struct nk_context *ctx, struct nk_window *win, int modify);
 NK_LIB void nk_panel_alloc_space(struct nk_rect *bounds, const struct nk_context *ctx);
-NK_LIB void nk_layout_peek(struct nk_rect *bounds, struct nk_context *ctx);
+NK_LIB void nk_layout_peek(struct nk_rect *bounds, const struct nk_context *ctx);
 
 /* popup */
 enum nk_popup_fit {
@@ -6356,11 +6356,6 @@ nk_stbtt_free(void *ptr, void *user_data) {
 #endif /* NK_INCLUDE_FONT_BAKING */
 
 #endif
-
-
-
-
-
 
 
 
@@ -6952,7 +6947,7 @@ nk_strtof(const char *str, const char **endptr)
 {
     float float_value;
     double double_value;
-    double_value = NK_STRTOD(str, endptr);
+    double_value = nk_strtod(str, endptr);
     float_value = (float)double_value;
     return float_value;
 }
@@ -7717,7 +7712,7 @@ nk_murmur_hash(const void * key, int len, nk_hash seed)
 #endif
 #ifdef NK_INCLUDE_STANDARD_IO
 NK_LIB char*
-nk_file_load(const char* path, nk_size* siz, struct nk_allocator *alloc)
+nk_file_load(const char* path, nk_size* siz, const struct nk_allocator *alloc)
 {
     char *buf;
     FILE *fd;
@@ -7830,6 +7825,9 @@ nk_text_calculate_text_bounds(const struct nk_user_font *font,
 
             text_len++;
             glyph_len = nk_utf_decode(begin + text_len, &unicode, byte_len-text_len);
+			if (glyph_len)
+				glyph_width = font->width(font->userdata, font->height,
+						begin + text_len, glyph_len);
             continue;
         }
 
@@ -7837,6 +7835,9 @@ nk_text_calculate_text_bounds(const struct nk_user_font *font,
             text_len++;
             *glyphs+=1;
             glyph_len = nk_utf_decode(begin + text_len, &unicode, byte_len-text_len);
+			if (glyph_len)
+				glyph_width = font->width(font->userdata, font->height,
+						begin + text_len, glyph_len);
             continue;
         }
 
@@ -8113,7 +8114,7 @@ nk_hsva_colorf(float h, float s, float v, float a)
     return out;
 }
 NK_API struct nk_colorf
-nk_hsva_colorfv(float *c)
+nk_hsva_colorfv(const float *c)
 {
     return nk_hsva_colorf(c[0], c[1], c[2], c[3]);
 }
@@ -8682,7 +8683,7 @@ nk_buffer_free(struct nk_buffer *b)
     b->pool.free(b->pool.userdata, b->memory.ptr);
 }
 NK_API void
-nk_buffer_info(struct nk_memory_status *s, struct nk_buffer *b)
+nk_buffer_info(struct nk_memory_status *s, const struct nk_buffer *b)
 {
     NK_ASSERT(b);
     NK_ASSERT(s);
@@ -8708,7 +8709,7 @@ nk_buffer_memory_const(const struct nk_buffer *buffer)
     return buffer->memory.ptr;
 }
 NK_API nk_size
-nk_buffer_total(struct nk_buffer *buffer)
+nk_buffer_total(const struct nk_buffer *buffer)
 {
     NK_ASSERT(buffer);
     if (!buffer) return 0;
@@ -9499,7 +9500,7 @@ nk_fill_triangle(struct nk_command_buffer *b, float x0, float y0, float x1,
     cmd->color = c;
 }
 NK_API void
-nk_stroke_polygon(struct nk_command_buffer *b,  float *points, int point_count,
+nk_stroke_polygon(struct nk_command_buffer *b, const float *points, int point_count,
     float line_thickness, struct nk_color col)
 {
     int i;
@@ -9520,7 +9521,7 @@ nk_stroke_polygon(struct nk_command_buffer *b,  float *points, int point_count,
     }
 }
 NK_API void
-nk_fill_polygon(struct nk_command_buffer *b, float *points, int point_count,
+nk_fill_polygon(struct nk_command_buffer *b, const float *points, int point_count,
     struct nk_color col)
 {
     int i;
@@ -9541,7 +9542,7 @@ nk_fill_polygon(struct nk_command_buffer *b, float *points, int point_count,
     }
 }
 NK_API void
-nk_stroke_polyline(struct nk_command_buffer *b, float *points, int point_count,
+nk_stroke_polyline(struct nk_command_buffer *b, const float *points, int point_count,
     float line_thickness, struct nk_color col)
 {
     int i;
@@ -9778,13 +9779,7 @@ NK_INTERN struct nk_bidi_row nk_edit_first_row(const char *text, int bytes,
 NK_INTERN nk_bool nk_edit_next_row(struct nk_bidi_row *row, const char *end,
     const struct nk_text_edit *edit, const struct nk_user_font *font);
 
-
 #endif
-
-
-
-
-
 
 /*
 Derived tables from UnicodeData.txt, BidiMirroring.txt and utf8proc Unicode properties.
@@ -12402,10 +12397,6 @@ nk_bidi_offset(const struct nk_bidi_line *line, float width)
 
 
 
-
-
-
-
 /* ===============================================================
  *
  *                              VERTEX
@@ -13530,7 +13521,8 @@ nk_draw_list_push_rect_uv(struct nk_draw_list *list, struct nk_vec2 a,
 NK_API void 
 nk_draw_list_add_special(struct nk_draw_list* list, const struct nk_command_special *s)
 {
-	nk_draw_command *cmd = nk_draw_list_push_command(list, nk_null_rect, list->config.tex_null.texture);
+#ifdef NK_INCLUDE_COMMAND_USERDATA
+	struct nk_draw_command *cmd = nk_draw_list_push_command(list, nk_null_rect, list->config.tex_null.texture);
 	if (cmd)
 	{
 		if (!list->cmd_count) {
@@ -13542,6 +13534,9 @@ nk_draw_list_add_special(struct nk_draw_list* list, const struct nk_command_spec
 		cmd->special = s->command;
 		cmd->userdata.ptr = (void*) s;
 	}
+#else
+    NK_UNUSED(s);
+#endif
     nk_draw_list_path_clear(list);
 }
 
@@ -13567,146 +13562,32 @@ nk_draw_list_add_image(struct nk_draw_list *list, struct nk_image texture,
             nk_vec2(0.0f, 0.0f), nk_vec2(1.0f, 1.0f),color);
 }
 
-/* 
- * RTL text handling. Properly reverse RTL sequences so they print on screen correctly
- */
-static int nk_rune_rtl(nk_rune rune)
+/* Draw a right-to-left paragraph in visual order. */
+NK_INTERN nk_bool
+nk_draw_list_add_bidi_text(struct nk_draw_list *list, const struct nk_user_font *font,
+    struct nk_rect rect, const char *text, int len, float height, struct nk_color fg)
 {
-	return (rune >= 0x0590 && rune <= 0x05FF) /* Hebrew */
-		|| (rune >= 0x0600 && rune <= 0x07BF) /* Arabic, Thana */
-		|| (rune >= 0x0870 && rune <= 0x08FF) /* Arabic Extended  */
-		|| (rune == 0x202B)
-		;
-}
-
-static int nk_sym(nk_rune rune)
-{
-	return rune==0x27 || rune ==0x22 || 
-		(rune >= 0x30 && rune <= 0x39) ||
-		rune == 0x28 || rune == 0x29 ||
-		rune == 0x5B || rune == 0x5D ;
-}
-
-static int nk_num(nk_rune rune) {
-	return	(rune >= 0x30 && rune <= 0x39) || (rune >= 0x23 && rune <= 0x26) || rune == 0x2C;
-}
-
-static int nk_ws_punct(nk_rune rune)
-{ 
-	return (rune < 0x40) /* || (rune>=0x3A && rune <= 0x40) */
-		|| (rune>=0x5B && rune <= 0x60) 
-		|| (rune>=0x78 && rune <= 0x7E) ;
-}
-
-static int nk_trailing_ws(nk_rune* unicode, int start)
-{
-	nk_rune rune = unicode[start];
-	while (start > 0 && rune<0x30)
-	{
-		--start;
-		rune = unicode[start];
-	}
-	return start;
-}
-
-static void nk_reverse_rtl(nk_rune *unicode, int start, int end)
-{
-	int os = start; 
-	int oe = end;
-	nk_rune rune;
-	while (start < end)
-	{
-		rune = unicode[start];
-		unicode[start] = unicode[end];
-		unicode[end] = rune;
-		++start;
-		--end;
-	}
-	/* now scan the run again, re-reversing any number+symbol runs */
-	start = os; end = oe;
-	while (start < end)
-	{
-		/* scan to number */
-		rune = unicode[start];
-		if (nk_num(rune))
-		{
-			os = start;
-			oe = start;
-			while (nk_num(rune) && (oe<end))
-			{
-				rune = unicode[++oe];
-			}
-			--oe;
-			start = oe;
-			/* reverse from os to oe: */
-			while (os < oe)
-			{
-				rune = unicode[os];
-				unicode[os] = unicode[oe];
-				unicode[oe] = rune;
-				++os;
-				--oe;
-			}
-		}
-		++start;
-	}
-}
-
-/* 
- * Decode the entire string from UTF-8 into Unicode,
- * then reverse any RTL sequences.
- *
- * Assumes: 'unicode' is a buffer 'len' long
- */
-static int nk_utf_decode_string_rtl(const char *text, nk_rune *unicode, int len)
-{
-	int glyph_len = 0;
-	int rtl_start = -1;
-	int cur_glyph = 0;
-	int decoded = 0;
-	nk_rune rune;
-
-	while (len>0)
-	{
-    	glyph_len = nk_utf_decode(text, unicode+decoded, len);
-		if (!glyph_len) break;
-		text += glyph_len;
-		len -= glyph_len;
-		rune = unicode[decoded];
-
-		if (rtl_start == -1)
-		{
-			if (nk_rune_rtl(rune))
-			{
-				/* back up over quotes, parens, brackets */
-				int run = decoded;
-				while (run > 0)
-				{
-					nk_rune prev_rune = unicode[run-1];
-					if (!nk_sym(prev_rune)) 
-						break;
-					else
-						--run;
-				}
-				rtl_start = run;
-			}
-		}
-		else
-		{
-			if (!nk_ws_punct(rune) && !nk_rune_rtl(rune))
-			{
-				/* ended the rtl run at (decoded-1) - trailing ws */
-				nk_reverse_rtl(unicode, rtl_start, nk_trailing_ws(unicode, decoded-1));
-				rtl_start = -1;
-			}
-		}
-		++decoded;
-	}
-	if (rtl_start != -1)
-	{
-		nk_reverse_rtl(unicode, rtl_start, nk_trailing_ws(unicode, decoded-1));
-	}
-	return decoded;
+    struct nk_bidi_row row = nk_bidi_first_row(text, len);
+    struct nk_bidi_line line;
+    int i;
+    nk_bidi_line_init(&line, &list->buffer->pool);
+    if (!nk_bidi_line_reserve(&line, row.count)) return nk_false;
+    nk_bidi_layout(&line, text, row.bytes, font);
+    for (i = 0; i < line.count; ++i) {
+        const struct nk_bidi_glyph *glyph = &line.glyphs[line.glyphs[i].visual];
+        struct nk_user_font_glyph g;
+        float x, y;
+        if (glyph->hidden) continue;
+        font->query(font->userdata, height, &g, glyph->shaped, 0);
+        if (!font->texture.id) continue;
+        nk_draw_list_push_image(list, font->texture);
+        x = rect.x + glyph->x + g.offset.x;
+        y = rect.y + g.offset.y;
+        nk_draw_list_push_rect_uv(list, nk_vec2(x,y), nk_vec2(x + g.width,y + g.height),
+            g.uv[0], g.uv[1], fg);
+    }
+    nk_bidi_line_free(&line);
+    return nk_true;
 }
 
 NK_API void
@@ -13723,30 +13604,30 @@ nk_draw_list_add_text(struct nk_draw_list *list, const struct nk_user_font *font
     struct nk_user_font_glyph g;
 
     NK_ASSERT(list);
-    if (!list || !len || !text) return;
+    if (!list || len <= 0 || !text) return;
     if (!NK_INTERSECT(rect.x, rect.y, rect.w, rect.h,
         list->clip_rect.x, list->clip_rect.y, list->clip_rect.w, list->clip_rect.h)) return;
 
-    nk_draw_list_push_image(list, font->texture);
-
-    x = rect.x;
-
-	/* reverse all RTL sequences */
-    glyph_len = nk_utf_decode(text, &unicode, len);
-	if (!glyph_len) return;
-	
-
-    /* draw every glyph image */
     fg.a = (nk_byte)((float)fg.a * list->config.global_alpha);
+    if (nk_bidi_has_rtl(text, len) &&
+        nk_draw_list_add_bidi_text(list, font, rect, text, len, font_height, fg))
+        return;
+
+    nk_draw_list_push_image(list, font->texture);
+    x = rect.x;
+    glyph_len = nk_utf_decode(text, &unicode, len);
+
     while (text_len < len && glyph_len) {
         float gx, gy, gh, gw;
         float char_width = 0;
         if (unicode == NK_UTF_INVALID) break;
 
         /* query currently drawn glyph information */
-        next_glyph_len = nk_utf_decode(text + text_len + glyph_len, &next, (int)len - text_len);
+        next = 0;
+        next_glyph_len = nk_utf_decode(text + text_len + glyph_len, &next,
+            len - text_len - glyph_len);
         font->query(font->userdata, font_height, &g, unicode,
-                    (next == NK_UTF_INVALID) ? '\0' : next);
+                    (next_glyph_len && next != NK_UTF_INVALID) ? next : 0);
 
 		/* if the font texture has changed, push the new one */
 		/* invalid texture */
@@ -20112,7 +19993,7 @@ nk_font_query_font_glyph(nk_handle handle, float height,
 }
 #endif
 NK_API const struct nk_font_glyph*
-nk_font_find_glyph(struct nk_font *font, nk_rune unicode)
+nk_font_find_glyph(const struct nk_font *font, nk_rune unicode)
 {
     int i = 0;
     int count;
@@ -20503,7 +20384,7 @@ nk_font_atlas_init_default(struct nk_font_atlas *atlas)
 }
 #endif
 NK_API void
-nk_font_atlas_init(struct nk_font_atlas *atlas, struct nk_allocator *alloc)
+nk_font_atlas_init(struct nk_font_atlas *atlas, const struct nk_allocator *alloc)
 {
     NK_ASSERT(atlas);
     NK_ASSERT(alloc);
@@ -20514,7 +20395,7 @@ nk_font_atlas_init(struct nk_font_atlas *atlas, struct nk_allocator *alloc)
 }
 NK_API void
 nk_font_atlas_init_custom(struct nk_font_atlas *atlas,
-    struct nk_allocator *permanent, struct nk_allocator *temporary)
+    const struct nk_allocator *permanent, const struct nk_allocator *temporary)
 {
     NK_ASSERT(atlas);
     NK_ASSERT(permanent);
@@ -22369,7 +22250,7 @@ nk_init_custom(struct nk_context *ctx, struct nk_buffer *cmds,
     return 1;
 }
 NK_API nk_bool
-nk_init(struct nk_context *ctx, struct nk_allocator *alloc,
+nk_init(struct nk_context *ctx, const struct nk_allocator *alloc,
     const struct nk_user_font *font)
 {
     NK_ASSERT(alloc);
@@ -22679,7 +22560,7 @@ nk__next(struct nk_context *ctx, const struct nk_command *cmd)
  *
  * ===============================================================*/
 NK_LIB void
-nk_pool_init(struct nk_pool *pool, struct nk_allocator *alloc,
+nk_pool_init(struct nk_pool *pool, const struct nk_allocator *alloc,
     unsigned int capacity)
 {
     NK_ASSERT(capacity >= 1);
@@ -23572,7 +23453,7 @@ nk_free_window(struct nk_context *ctx, struct nk_window *win)
     nk_free_page_element(ctx, pe);}
 }
 NK_LIB struct nk_window*
-nk_find_window(struct nk_context *ctx, nk_hash id)
+nk_find_window(const struct nk_context *ctx, nk_hash id)
 {
     struct nk_window *iter;
     iter = ctx->begin;
@@ -23993,7 +23874,7 @@ nk_item_is_any_active(const struct nk_context *ctx)
     return any_hovered || any_active;
 }
 NK_API nk_bool
-nk_window_is_collapsed(struct nk_context *ctx, nk_hash id)
+nk_window_is_collapsed(const struct nk_context *ctx, nk_hash id)
 {
     struct nk_window *win;
     NK_ASSERT(ctx);
@@ -24004,7 +23885,7 @@ nk_window_is_collapsed(struct nk_context *ctx, nk_hash id)
     return win->flags & NK_WINDOW_MINIMIZED;
 }
 NK_API nk_bool
-nk_window_is_closed(struct nk_context *ctx, nk_hash id)
+nk_window_is_closed(const struct nk_context *ctx, nk_hash id)
 {
     struct nk_window *win;
     NK_ASSERT(ctx);
@@ -24015,7 +23896,7 @@ nk_window_is_closed(struct nk_context *ctx, nk_hash id)
     return (win->flags & NK_WINDOW_CLOSED);
 }
 NK_API nk_bool
-nk_window_is_hidden(struct nk_context *ctx, nk_hash id)
+nk_window_is_hidden(const struct nk_context *ctx, nk_hash id)
 {
     struct nk_window *win;
     NK_ASSERT(ctx);
@@ -24026,7 +23907,7 @@ nk_window_is_hidden(struct nk_context *ctx, nk_hash id)
     return (win->flags & NK_WINDOW_HIDDEN);
 }
 NK_API nk_bool
-nk_window_is_active(struct nk_context *ctx, nk_hash id)
+nk_window_is_active(const struct nk_context *ctx, nk_hash id)
 {
     struct nk_window *win;
     NK_ASSERT(ctx);
@@ -26553,8 +26434,8 @@ nk_list_view_begin(struct nk_context *ctx, struct nk_list_view *view,
 
     view->total_height = row_height * NK_MAX(row_count,1);
 	/* ron: fix over-statement of list bounds */
-    view->begin = (int)NK_MAX(floor(((float)view->scroll_value / (float)row_height)), 0.0f);
-    view->count = (int)NK_MAX(floor((layout->clip.h)/(float)row_height),0);
+    view->begin = NK_MAX(nk_ifloorf((float)view->scroll_value / (float)row_height), 0);
+    view->count = NK_MAX(nk_ifloorf(layout->clip.h / (float)row_height), 0);
     view->count = NK_MIN(view->count, row_count - view->begin);
     view->end = view->begin + view->count;
     view->ctx = ctx;
@@ -27117,7 +26998,7 @@ nk_labelfv_colored(struct nk_context *ctx, nk_flags flags,
 {
     char buf[256];
     nk_strfmt(buf, NK_LEN(buf), fmt, args);
-    nk_label_colored(ctx, buf, flags, color);
+    nk_text_colored(ctx, buf, nk_strlen(buf), flags, color);
 }
 
 NK_API void
@@ -27126,7 +27007,7 @@ nk_labelfv_colored_wrap(struct nk_context *ctx, struct nk_color color,
 {
     char buf[256];
     nk_strfmt(buf, NK_LEN(buf), fmt, args);
-    nk_label_colored_wrap(ctx, buf, color);
+    nk_text_wrap_colored(ctx, buf, nk_strlen(buf), color);
 }
 
 NK_API void
@@ -27134,7 +27015,7 @@ nk_labelfv(struct nk_context *ctx, nk_flags flags, const char *fmt, va_list args
 {
     char buf[256];
     nk_strfmt(buf, NK_LEN(buf), fmt, args);
-    nk_label(ctx, buf, flags);
+    nk_text(ctx, buf, nk_strlen(buf), flags);
 }
 
 NK_API void
@@ -27142,7 +27023,7 @@ nk_labelfv_wrap(struct nk_context *ctx, const char *fmt, va_list args)
 {
     char buf[256];
     nk_strfmt(buf, NK_LEN(buf), fmt, args);
-    nk_label_wrap(ctx, buf);
+    nk_text_wrap(ctx, buf, nk_strlen(buf));
 }
 
 NK_API void
@@ -30078,6 +29959,8 @@ nk_do_scrollbarh(nk_flags *state,
 
 
 
+
+
 /* ===============================================================
  *
  *                          TEXT EDITOR
@@ -31283,10 +31166,6 @@ nk_textedit_free(struct nk_text_edit *state)
 
 
 
-
-
-
-
 /* ===============================================================
  *
  *                          FILTER
@@ -32237,11 +32116,6 @@ nk_edit_string_zero_terminated(struct nk_context *ctx, nk_flags flags,
 
 
 
-
-
-
-
-
 /* ===============================================================
  *
  *                              PROPERTY
@@ -32368,7 +32242,7 @@ nk_property_save(struct nk_property_variant *variant, char *buffer, int len)
         break;
     case NK_PROPERTY_DOUBLE:
         nk_string_float_limit(buffer, NK_MAX_FLOAT_PRECISION);
-        variant->value.d = NK_STRTOD(buffer, 0);
+        variant->value.d = nk_strtod(buffer, 0);
         variant->value.d = NK_CLAMP(variant->min_value.d, variant->value.d, variant->max_value.d);
         break;
     }
@@ -32907,13 +32781,11 @@ nk_chart_push_line(struct nk_context *ctx, struct nk_window *win,
     struct nk_rect bounds;
     struct nk_color color;
     float step;
-    float range;
     float ratio;
 
     NK_ASSERT(slot >= 0 && slot < NK_CHART_MAX_SLOT);
     step = g->w / (float)g->slots[slot].count;
-    range = g->slots[slot].max - g->slots[slot].min;
-    ratio = (value - g->slots[slot].min) / range;
+    ratio = (value - g->slots[slot].min) / g->slots[slot].range;
 
     if (g->slots[slot].index == 0) {
         /* first data point does not have a connection */
@@ -33070,7 +32942,7 @@ nk_plot(struct nk_context *ctx, enum nk_chart_type type, const float *values,
 
     NK_ASSERT(ctx);
     NK_ASSERT(values);
-    if (!ctx || !values || !count) return;
+    if (!ctx || !values || count <= 0) return;
 
     min_value = values[offset];
     max_value = values[offset];
@@ -33095,7 +32967,7 @@ nk_plot_function(struct nk_context *ctx, enum nk_chart_type type, void *userdata
 
     NK_ASSERT(ctx);
     NK_ASSERT(value_getter);
-    if (!ctx || !value_getter || !count) return;
+    if (!ctx || !value_getter || count <= 0) return;
 
     max_value = min_value = value_getter(userdata, offset);
     for (i = 0; i < count; ++i) {

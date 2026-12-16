@@ -1,5 +1,7 @@
 #include "nuklear.h"
 #include "nuklear_internal.h"
+#include "nuklear_bidi.h"
+
 /* ===============================================================
  *
  *                          TEXT EDITOR
@@ -1200,9 +1202,3 @@ nk_textedit_free(struct nk_text_edit *state)
     if (!state) return;
     nk_str_free(&state->string);
 }
-
-
-
-
-
-
