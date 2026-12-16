@@ -170,9 +170,9 @@ NK_LIB void nk_build(struct nk_context *ctx);
 
 /* text editor */
 NK_LIB void nk_textedit_clear_state(struct nk_text_edit *state, enum nk_text_edit_type type, nk_plugin_filter filter);
-NK_LIB void nk_textedit_click(struct nk_text_edit *state, float x, float y, const struct nk_user_font *font, float row_height);
-NK_LIB void nk_textedit_drag(struct nk_text_edit *state, float x, float y, const struct nk_user_font *font, float row_height);
-NK_LIB void nk_textedit_key(struct nk_text_edit *state, enum nk_keys key, int shift_mod, const struct nk_user_font *font, float row_height);
+NK_LIB void nk_textedit_click(struct nk_text_edit *state, float x, float y, const struct nk_user_font *font, float row_height, const struct nk_allocator *allocator);
+NK_LIB void nk_textedit_drag(struct nk_text_edit *state, float x, float y, const struct nk_user_font *font, float row_height, const struct nk_allocator *allocator);
+NK_LIB void nk_textedit_key(struct nk_text_edit *state, enum nk_keys key, int shift_mod, const struct nk_user_font *font, float row_height, const struct nk_allocator *allocator);
 
 /* window */
 enum nk_window_insert_location {
@@ -381,3 +381,7 @@ nk_stbtt_free(void *ptr, void *user_data) {
 
 #endif
 
+
+#include "nuklear_bidi.h"
+
+#include "nuklear_bidi.h"

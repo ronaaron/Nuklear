@@ -3374,7 +3374,8 @@ enum nk_edit_flags {
     NK_EDIT_NO_HORIZONTAL_SCROLL    = NK_FLAG(8),
     NK_EDIT_ALWAYS_INSERT_MODE      = NK_FLAG(9),
     NK_EDIT_MULTILINE               = NK_FLAG(10),
-    NK_EDIT_GOTO_END_ON_ACTIVATE    = NK_FLAG(11)
+    NK_EDIT_GOTO_END_ON_ACTIVATE    = NK_FLAG(11),
+    NK_EDIT_WRAP                    = NK_FLAG(12)
 };
 enum nk_edit_types {
     NK_EDIT_SIMPLE  = NK_EDIT_ALWAYS_INSERT_MODE,
@@ -4274,8 +4275,9 @@ struct nk_text_edit {
     unsigned char has_preferred_x;
     unsigned char single_line;
     unsigned char active;
-    unsigned char padding1;
+    unsigned char wrap; /* soft visual rows; never changes the stored string */
     float preferred_x;
+    float layout_width; /* available width for per-paragraph RTL alignment */
     struct nk_text_undo_state undo;
 };
 
