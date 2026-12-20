@@ -181,17 +181,6 @@ nk_link_text(struct nk_context *ctx, const char *title, int len, nk_flags align)
     return nk_link_text_styled(ctx, &ctx->style.link, title, len, align);
 }
 NK_API nk_bool
-nk_link_label_styled(struct nk_context *ctx, const struct nk_style_link *style,
-    const char *title, nk_flags align)
-{
-    return nk_link_text_styled(ctx, style, title, nk_strlen(title), align);
-}
-NK_API nk_bool
-nk_link_label(struct nk_context *ctx, const char *title, nk_flags align)
-{
-    return nk_link_text(ctx, title, nk_strlen(title), align);
-}
-NK_API nk_bool
 nk_link_text_underline(struct nk_context *ctx, const char *title, int len,
     nk_flags align, enum nk_link_underline underline)
 {
@@ -203,51 +192,8 @@ nk_link_text_underline(struct nk_context *ctx, const char *title, int len,
     return nk_link_text_styled(ctx, &style, title, len, align);
 }
 NK_API nk_bool
-nk_link_label_underline(struct nk_context *ctx, const char *title,
-    nk_flags align, enum nk_link_underline underline)
-{
-    return nk_link_text_underline(ctx, title, nk_strlen(title), align, underline);
-}
-NK_API nk_bool
 nk_link_text_hover_underline(struct nk_context *ctx, const char *title,
     int len, nk_flags align)
 {
     return nk_link_text_underline(ctx, title, len, align, NK_LINK_UNDERLINE_HOVER);
-}
-NK_API nk_bool
-nk_link_label_hover_underline(struct nk_context *ctx, const char *title,
-    nk_flags align)
-{
-    return nk_link_text_hover_underline(ctx, title, nk_strlen(title), align);
-}
-NK_API nk_bool
-nk_link_text_no_underline(struct nk_context *ctx, const char *title,
-    int len, nk_flags align)
-{
-    return nk_link_text_underline(ctx, title, len, align, NK_LINK_UNDERLINE_NONE);
-}
-NK_API nk_bool
-nk_link_label_no_underline(struct nk_context *ctx, const char *title,
-    nk_flags align)
-{
-    return nk_link_text_no_underline(ctx, title, nk_strlen(title), align);
-}
-NK_API nk_bool
-nk_link_text_colored(struct nk_context *ctx, const char *title, int len,
-    nk_flags align, struct nk_color color)
-{
-    struct nk_style_link style;
-    NK_ASSERT(ctx);
-    if (!ctx) return 0;
-    style = ctx->style.link;
-    style.text_normal = color;
-    style.text_hover = color;
-    style.text_active = color;
-    return nk_link_text_styled(ctx, &style, title, len, align);
-}
-NK_API nk_bool
-nk_link_label_colored(struct nk_context *ctx, const char *title,
-    nk_flags align, struct nk_color color)
-{
-    return nk_link_text_colored(ctx, title, nk_strlen(title), align, color);
 }

@@ -460,24 +460,7 @@ nk_bidi_first_row(const char *text, int bytes)
     return row;
 }
 
-NK_LIB nk_bool
-nk_bidi_next_row(struct nk_bidi_row *row, const char *end)
-{
-    if (row->text + row->bytes >= end) return nk_false;
-    row->text += row->bytes + 1;
-    row->start += row->count + 1;
-    ++row->index;
-    nk_bidi_row_read(row, end);
-    return nk_true;
-}
 
-NK_LIB struct nk_bidi_row
-nk_bidi_cursor_row(const char *text, int bytes, int cursor)
-{
-    struct nk_bidi_row row = nk_bidi_first_row(text, bytes);
-    while (cursor > row.start + row.count && nk_bidi_next_row(&row, text + bytes)) {}
-    return row;
-}
 
 NK_LIB float
 nk_bidi_offset(const struct nk_bidi_line *line, float width)

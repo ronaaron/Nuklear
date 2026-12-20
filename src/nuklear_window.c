@@ -306,38 +306,6 @@ nk_window_get_bounds(const struct nk_context *ctx)
     if (!ctx || !ctx->current) return nk_rect(0,0,0,0);
     return ctx->current->bounds;
 }
-NK_API struct nk_vec2
-nk_window_get_position(const struct nk_context *ctx)
-{
-    NK_ASSERT(ctx);
-    NK_ASSERT(ctx->current);
-    if (!ctx || !ctx->current) return nk_vec2(0,0);
-    return nk_vec2(ctx->current->bounds.x, ctx->current->bounds.y);
-}
-NK_API struct nk_vec2
-nk_window_get_size(const struct nk_context *ctx)
-{
-    NK_ASSERT(ctx);
-    NK_ASSERT(ctx->current);
-    if (!ctx || !ctx->current) return nk_vec2(0,0);
-    return nk_vec2(ctx->current->bounds.w, ctx->current->bounds.h);
-}
-NK_API float
-nk_window_get_width(const struct nk_context *ctx)
-{
-    NK_ASSERT(ctx);
-    NK_ASSERT(ctx->current);
-    if (!ctx || !ctx->current) return 0;
-    return ctx->current->bounds.w;
-}
-NK_API float
-nk_window_get_height(const struct nk_context *ctx)
-{
-    NK_ASSERT(ctx);
-    NK_ASSERT(ctx->current);
-    if (!ctx || !ctx->current) return 0;
-    return ctx->current->bounds.h;
-}
 NK_API struct nk_rect
 nk_window_get_content_region(const struct nk_context *ctx)
 {
@@ -345,34 +313,6 @@ nk_window_get_content_region(const struct nk_context *ctx)
     NK_ASSERT(ctx->current);
     if (!ctx || !ctx->current) return nk_rect(0,0,0,0);
     return ctx->current->layout->clip;
-}
-NK_API struct nk_vec2
-nk_window_get_content_region_min(const struct nk_context *ctx)
-{
-    NK_ASSERT(ctx);
-    NK_ASSERT(ctx->current);
-    NK_ASSERT(ctx->current->layout);
-    if (!ctx || !ctx->current) return nk_vec2(0,0);
-    return nk_vec2(ctx->current->layout->clip.x, ctx->current->layout->clip.y);
-}
-NK_API struct nk_vec2
-nk_window_get_content_region_max(const struct nk_context *ctx)
-{
-    NK_ASSERT(ctx);
-    NK_ASSERT(ctx->current);
-    NK_ASSERT(ctx->current->layout);
-    if (!ctx || !ctx->current) return nk_vec2(0,0);
-    return nk_vec2(ctx->current->layout->clip.x + ctx->current->layout->clip.w,
-        ctx->current->layout->clip.y + ctx->current->layout->clip.h);
-}
-NK_API struct nk_vec2
-nk_window_get_content_region_size(const struct nk_context *ctx)
-{
-    NK_ASSERT(ctx);
-    NK_ASSERT(ctx->current);
-    NK_ASSERT(ctx->current->layout);
-    if (!ctx || !ctx->current) return nk_vec2(0,0);
-    return nk_vec2(ctx->current->layout->clip.w, ctx->current->layout->clip.h);
 }
 NK_API struct nk_command_buffer*
 nk_window_get_canvas(const struct nk_context *ctx)
@@ -496,17 +436,6 @@ nk_window_is_hidden(const struct nk_context *ctx, nk_hash id)
     if (!win) return 1;
     return (win->flags & NK_WINDOW_HIDDEN);
 }
-NK_API nk_bool
-nk_window_is_active(const struct nk_context *ctx, nk_hash id)
-{
-    struct nk_window *win;
-    NK_ASSERT(ctx);
-    if (!ctx) return 0;
-
-    win = nk_find_window(ctx, id);
-    if (!win) return 0;
-    return win == ctx->active;
-}
 NK_API struct nk_window*
 nk_window_find(struct nk_context *ctx, nk_hash id)
 {
@@ -537,24 +466,6 @@ nk_window_set_bounds(struct nk_context *ctx,
     win->bounds = bounds;
 }
 NK_API void
-nk_window_set_position(struct nk_context *ctx,
-    nk_hash id, struct nk_vec2 pos)
-{
-    struct nk_window *win = nk_window_find(ctx, id);
-    if (!win) return;
-    win->bounds.x = pos.x;
-    win->bounds.y = pos.y;
-}
-NK_API void
-nk_window_set_size(struct nk_context *ctx,
-    nk_hash id, struct nk_vec2 size)
-{
-    struct nk_window *win = nk_window_find(ctx, id);
-    if (!win) return;
-    win->bounds.w = size.x;
-    win->bounds.h = size.y;
-}
-NK_API void
 nk_window_set_scroll(struct nk_context *ctx, nk_uint offset_x, nk_uint offset_y)
 {
     struct nk_window *win;
@@ -583,14 +494,6 @@ nk_window_collapse(struct nk_context *ctx, nk_hash id,
     else win->flags &= ~(nk_flags)NK_WINDOW_MINIMIZED;
 }
 NK_API void
-nk_window_collapse_if(struct nk_context *ctx, nk_hash id,
-    enum nk_collapse_states c, int cond)
-{
-    NK_ASSERT(ctx);
-    if (!ctx || !cond) return;
-    nk_window_collapse(ctx, id, c);
-}
-NK_API void
 nk_window_show(struct nk_context *ctx, nk_hash id, enum nk_show_states s)
 {
     int title_len;
@@ -603,14 +506,6 @@ nk_window_show(struct nk_context *ctx, nk_hash id, enum nk_show_states s)
     if (s == NK_HIDDEN) {
         win->flags |= NK_WINDOW_HIDDEN;
     } else win->flags &= ~(nk_flags)NK_WINDOW_HIDDEN;
-}
-NK_API void
-nk_window_show_if(struct nk_context *ctx, nk_hash id,
-    enum nk_show_states s, int cond)
-{
-    NK_ASSERT(ctx);
-    if (!ctx || !cond) return;
-    nk_window_show(ctx, id, s);
 }
 
 NK_API void

@@ -18,18 +18,6 @@ nk_widget_bounds(const struct nk_context *ctx)
     return bounds;
 }
 NK_API struct nk_vec2
-nk_widget_position(const struct nk_context *ctx)
-{
-    struct nk_rect bounds;
-    NK_ASSERT(ctx);
-    NK_ASSERT(ctx->current);
-    if (!ctx || !ctx->current)
-        return nk_vec2(0,0);
-
-    nk_layout_peek(&bounds, ctx);
-    return nk_vec2(bounds.x, bounds.y);
-}
-NK_API struct nk_vec2
 nk_widget_size(const struct nk_context *ctx)
 {
     struct nk_rect bounds;
@@ -52,18 +40,6 @@ nk_widget_width(const struct nk_context *ctx)
 
     nk_layout_peek(&bounds, ctx);
     return bounds.w;
-}
-NK_API float
-nk_widget_height(const struct nk_context *ctx)
-{
-    struct nk_rect bounds;
-    NK_ASSERT(ctx);
-    NK_ASSERT(ctx->current);
-    if (!ctx || !ctx->current)
-        return 0;
-
-    nk_layout_peek(&bounds, ctx);
-    return bounds.h;
 }
 NK_API nk_bool
 nk_widget_is_hovered(const struct nk_context *ctx)

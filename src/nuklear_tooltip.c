@@ -7,12 +7,6 @@
  *
  * ===============================================================*/
 NK_API nk_bool
-nk_tooltip_begin(struct nk_context *ctx, float width)
-{
-    NK_ASSERT(ctx);
-    return nk_tooltip_begin_offset(ctx, width, ctx->style.window.tooltip_origin, ctx->style.window.tooltip_offset);
-}
-NK_API nk_bool
 nk_tooltip_begin_offset(struct nk_context *ctx, float width, enum nk_tooltip_pos position, struct nk_vec2 offset)
 {
     int x,y,w,h;
@@ -128,30 +122,7 @@ nk_tooltip_end(struct nk_context *ctx)
     nk_popup_close(ctx);
     nk_popup_end(ctx);
 }
-/**
- * Display a default tooltip if the mouse is hovering over the rect `bounds`
- */
-NK_API void
-nk_do_tooltip(struct nk_context* ctx, const char* text, struct nk_rect bounds)
-{
-    NK_ASSERT(ctx);
-    if (nk_input_is_mouse_hovering_rect(&ctx->input, bounds)) {
-        nk_tooltip_offset(ctx, text, ctx->style.window.tooltip_origin, ctx->style.window.tooltip_offset);
-    }
-}
 
-/**
- * Display a default tooltip if the mouse hovers motionless for the default delay (ctx->style.window.tooltip_delay)
- * `timer` is used to track the time across frames.
- */
-NK_API void
-nk_do_tooltip_delay(struct nk_context* ctx, const char* text, struct nk_rect bounds, float* timer)
-{
-    NK_ASSERT(ctx);
-    if (nk_input_is_mouse_hovering_still_delay_rect(ctx, bounds, timer, ctx->style.window.tooltip_delay)) {
-        nk_tooltip_offset(ctx, text, ctx->style.window.tooltip_origin, ctx->style.window.tooltip_offset);
-    }
-}
 
 /**
  * Display a default tooltip if the mouse hovers motionless for the default delay (ctx->style.window.tooltip_delay) unless

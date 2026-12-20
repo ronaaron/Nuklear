@@ -185,14 +185,6 @@ nk_buffer_alloc(struct nk_buffer *b, enum nk_buffer_allocation_type type,
     return memory;
 }
 NK_API void
-nk_buffer_push(struct nk_buffer *b, enum nk_buffer_allocation_type type,
-    const void *memory, nk_size size, nk_size align)
-{
-    void *mem = nk_buffer_alloc(b, type, size, align);
-    if (!mem) return;
-    NK_MEMCPY(mem, memory, size);
-}
-NK_API void
 nk_buffer_mark(struct nk_buffer *buffer, enum nk_buffer_allocation_type type)
 {
     NK_ASSERT(buffer);

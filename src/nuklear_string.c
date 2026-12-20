@@ -45,72 +45,6 @@ nk_str_append_text_char(struct nk_str *s, const char *str, int len)
     return len;
 }
 NK_API int
-nk_str_append_str_char(struct nk_str *s, const char *str)
-{
-    return nk_str_append_text_char(s, str, nk_strlen(str));
-}
-NK_API int
-nk_str_append_text_utf8(struct nk_str *str, const char *text, int len)
-{
-    int i = 0;
-    int byte_len = 0;
-    nk_rune unicode;
-    if (!str || !text || !len) return 0;
-    for (i = 0; i < len; ++i)
-        byte_len += nk_utf_decode(text+byte_len, &unicode, 4);
-    nk_str_append_text_char(str, text, byte_len);
-    return len;
-}
-NK_API int
-nk_str_append_str_utf8(struct nk_str *str, const char *text)
-{
-    int byte_len = 0;
-    int num_runes = 0;
-    int glyph_len = 0;
-    nk_rune unicode;
-    if (!str || !text) return 0;
-
-    glyph_len = nk_utf_decode(text, &unicode, 4);
-    while (unicode != '\0' && glyph_len) {
-        byte_len += glyph_len;
-        num_runes++;
-        glyph_len = nk_utf_decode(text+byte_len, &unicode, 4);
-    }
-    nk_str_append_text_char(str, text, byte_len);
-    return num_runes;
-}
-NK_API int
-nk_str_append_text_runes(struct nk_str *str, const nk_rune *text, int len)
-{
-    int i = 0;
-    int byte_len = 0;
-    nk_glyph glyph;
-
-    NK_ASSERT(str);
-    if (!str || !text || !len) return 0;
-    for (i = 0; i < len; ++i) {
-        byte_len = nk_utf_encode(text[i], glyph, NK_UTF_SIZE);
-        if (!byte_len) break;
-        nk_str_append_text_char(str, glyph, byte_len);
-    }
-    return len;
-}
-NK_API int
-nk_str_append_str_runes(struct nk_str *str, const nk_rune *runes)
-{
-    int i = 0;
-    nk_glyph glyph;
-    int byte_len;
-    NK_ASSERT(str);
-    if (!str || !runes) return 0;
-    while (runes[i] != '\0') {
-        byte_len = nk_utf_encode(runes[i], glyph, NK_UTF_SIZE);
-        nk_str_append_text_char(str, glyph, byte_len);
-        i++;
-    }
-    return i;
-}
-NK_API int
 nk_str_insert_at_char(struct nk_str *s, int pos, const char *str, int len)
 {
     int i;
@@ -165,16 +99,6 @@ nk_str_insert_at_rune(struct nk_str *str, int pos, const char *cstr, int len)
     return nk_str_insert_at_char(str, (int)(begin - buffer), cstr, len);
 }
 NK_API int
-nk_str_insert_text_char(struct nk_str *str, int pos, const char *text, int len)
-{
-    return nk_str_insert_text_utf8(str, pos, text, len);
-}
-NK_API int
-nk_str_insert_str_char(struct nk_str *str, int pos, const char *text)
-{
-    return nk_str_insert_text_utf8(str, pos, text, nk_strlen(text));
-}
-NK_API int
 nk_str_insert_text_utf8(struct nk_str *str, int pos, const char *text, int len)
 {
     int i = 0;
@@ -188,24 +112,6 @@ nk_str_insert_text_utf8(struct nk_str *str, int pos, const char *text, int len)
         byte_len += nk_utf_decode(text+byte_len, &unicode, 4);
     nk_str_insert_at_rune(str, pos, text, byte_len);
     return len;
-}
-NK_API int
-nk_str_insert_str_utf8(struct nk_str *str, int pos, const char *text)
-{
-    int byte_len = 0;
-    int num_runes = 0;
-    int glyph_len = 0;
-    nk_rune unicode;
-    if (!str || !text) return 0;
-
-    glyph_len = nk_utf_decode(text, &unicode, 4);
-    while (unicode != '\0' && glyph_len) {
-        byte_len += glyph_len;
-        num_runes++;
-        glyph_len = nk_utf_decode(text+byte_len, &unicode, 4);
-    }
-    nk_str_insert_at_rune(str, pos, text, byte_len);
-    return num_runes;
 }
 NK_API int
 nk_str_insert_text_runes(struct nk_str *str, int pos, const nk_rune *runes, int len)
@@ -223,21 +129,6 @@ nk_str_insert_text_runes(struct nk_str *str, int pos, const nk_rune *runes, int 
     }
     return len;
 }
-NK_API int
-nk_str_insert_str_runes(struct nk_str *str, int pos, const nk_rune *runes)
-{
-    int i = 0;
-    nk_glyph glyph;
-    int byte_len;
-    NK_ASSERT(str);
-    if (!str || !runes) return 0;
-    while (runes[i] != '\0') {
-        byte_len = nk_utf_encode(runes[i], glyph, NK_UTF_SIZE);
-        nk_str_insert_at_rune(str, pos+i, glyph, byte_len);
-        i++;
-    }
-    return i;
-}
 NK_API void
 nk_str_remove_chars(struct nk_str *s, int len)
 {
@@ -247,27 +138,6 @@ nk_str_remove_chars(struct nk_str *s, int len)
     NK_ASSERT(((int)s->buffer.allocated - (int)len) >= 0);
     s->buffer.allocated -= (nk_size)len;
     s->len = nk_utf_len((char *)s->buffer.memory.ptr, (int)s->buffer.allocated);
-}
-NK_API void
-nk_str_remove_runes(struct nk_str *str, int len)
-{
-    int index;
-    const char *begin;
-    const char *end;
-    nk_rune unicode;
-
-    NK_ASSERT(str);
-    NK_ASSERT(len >= 0);
-    if (!str || len < 0) return;
-    if (len >= str->len) {
-        nk_str_clear(str);
-        return;
-    }
-
-    index = str->len - len;
-    begin = nk_str_at_rune(str, index, &unicode, &len);
-    end = (const char*)str->buffer.memory.ptr + str->buffer.allocated;
-    nk_str_remove_chars(str, (int)(end-begin));
 }
 NK_API void
 nk_str_delete_chars(struct nk_str *s, int pos, int len)
@@ -311,13 +181,6 @@ nk_str_delete_runes(struct nk_str *s, int pos, int len)
     nk_str_delete_chars(s, (int)(begin - temp), (int)(end - begin));
 }
 NK_API char*
-nk_str_at_char(struct nk_str *s, int pos)
-{
-    NK_ASSERT(s);
-    if (!s || pos > (int)s->buffer.allocated) return 0;
-    return nk_ptr_add(char, s->buffer.memory.ptr, pos);
-}
-NK_API char*
 nk_str_at_rune(struct nk_str *str, int pos, nk_rune *unicode, int *len)
 {
     int i = 0;
@@ -352,13 +215,6 @@ nk_str_at_rune(struct nk_str *str, int pos, nk_rune *unicode, int *len)
     }
     if (i != pos) return 0;
     return text + src_len;
-}
-NK_API const char*
-nk_str_at_char_const(const struct nk_str *s, int pos)
-{
-    NK_ASSERT(s);
-    if (!s || pos > (int)s->buffer.allocated) return 0;
-    return nk_ptr_add(char, s->buffer.memory.ptr, pos);
 }
 NK_API const char*
 nk_str_at_const(const struct nk_str *str, int pos, nk_rune *unicode, int *len)
@@ -404,13 +260,6 @@ nk_str_rune_at(const struct nk_str *str, int pos)
     nk_str_at_const(str, pos, &unicode, &len);
     return unicode;
 }
-NK_API char*
-nk_str_get(struct nk_str *s)
-{
-    NK_ASSERT(s);
-    if (!s || !s->len || !s->buffer.allocated) return 0;
-    return (char*)s->buffer.memory.ptr;
-}
 NK_API const char*
 nk_str_get_const(const struct nk_str *s)
 {
@@ -431,13 +280,6 @@ nk_str_len_char(const struct nk_str *s)
     NK_ASSERT(s);
     if (!s || !s->len || !s->buffer.allocated) return 0;
     return (int)s->buffer.allocated;
-}
-NK_API void
-nk_str_clear(struct nk_str *str)
-{
-    NK_ASSERT(str);
-    nk_buffer_clear(&str->buffer);
-    str->len = 0;
 }
 NK_API void
 nk_str_free(struct nk_str *str)

@@ -203,11 +203,6 @@ nk_roundf(float x)
     return (x >= 0.0) ? nk_ifloorf(x + 0.5) : nk_iceilf(x - 0.5);
 }
 NK_API struct nk_rect
-nk_get_null_rect(void)
-{
-    return nk_null_rect;
-}
-NK_API struct nk_rect
 nk_rect(float x, float y, float w, float h)
 {
     struct nk_rect r;
@@ -224,35 +219,6 @@ nk_recti(int x, int y, int w, int h)
     r.w = (float)w;
     r.h = (float)h;
     return r;
-}
-NK_API struct nk_rect
-nk_recta(struct nk_vec2 pos, struct nk_vec2 size)
-{
-    return nk_rect(pos.x, pos.y, size.x, size.y);
-}
-NK_API struct nk_rect
-nk_rectv(const float *r)
-{
-    return nk_rect(r[0], r[1], r[2], r[3]);
-}
-NK_API struct nk_rect
-nk_rectiv(const int *r)
-{
-    return nk_recti(r[0], r[1], r[2], r[3]);
-}
-NK_API struct nk_vec2
-nk_rect_pos(struct nk_rect r)
-{
-    struct nk_vec2 ret;
-    ret.x = r.x; ret.y = r.y;
-    return ret;
-}
-NK_API struct nk_vec2
-nk_rect_size(struct nk_rect r)
-{
-    struct nk_vec2 ret;
-    ret.x = r.w; ret.y = r.h;
-    return ret;
 }
 NK_LIB struct nk_rect
 nk_shrink_rect(struct nk_rect r, float amount)
@@ -290,16 +256,6 @@ nk_vec2i(int x, int y)
     ret.x = (float)x;
     ret.y = (float)y;
     return ret;
-}
-NK_API struct nk_vec2
-nk_vec2v(const float *v)
-{
-    return nk_vec2(v[0], v[1]);
-}
-NK_API struct nk_vec2
-nk_vec2iv(const int *v)
-{
-    return nk_vec2i(v[0], v[1]);
 }
 NK_LIB void
 nk_unify(struct nk_rect *clip, const struct nk_rect *a, float x0, float y0,

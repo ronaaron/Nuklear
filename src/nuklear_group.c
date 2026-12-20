@@ -118,12 +118,6 @@ nk_group_scrolled_end(struct nk_context *ctx)
     return;
 }
 NK_API nk_bool
-nk_group_scrolled_begin(struct nk_context *ctx,
-    struct nk_scroll *scroll, const char *title, nk_flags flags)
-{
-    return nk_group_scrolled_offset_begin(ctx, &scroll->x, &scroll->y, title, flags);
-}
-NK_API nk_bool
 nk_group_begin_titled(struct nk_context *ctx, nk_hash id,
     const char *title, nk_flags flags)
 {

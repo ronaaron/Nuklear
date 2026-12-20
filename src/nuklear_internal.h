@@ -118,10 +118,6 @@ NK_LIB float nk_roundf(float x);
 
 /* util */
 enum {NK_DO_NOT_STOP_ON_NEW_LINE, NK_STOP_ON_NEW_LINE};
-NK_LIB nk_bool nk_is_lower(int c);
-NK_LIB nk_bool nk_is_upper(int c);
-NK_LIB int nk_to_upper(int c);
-NK_LIB int nk_to_lower(int c);
 
 #ifndef NK_MEMCPY
 NK_LIB void* nk_memcopy(void *dst, const void *src, nk_size n);

@@ -254,20 +254,6 @@ nk_check_text_align(struct nk_context *ctx, const char *text, int len, nk_bool a
         text, len, NK_TOGGLE_CHECK, &style->checkbox, in, style->font, widget_alignment, text_alignment);
     return active;
 }
-NK_API unsigned int
-nk_check_flags_text(struct nk_context *ctx, const char *text, int len,
-    unsigned int flags, unsigned int value)
-{
-    int old_active;
-    NK_ASSERT(ctx);
-    NK_ASSERT(text);
-    if (!ctx || !text) return flags;
-    old_active = (int)((flags & value) & value);
-    if (nk_check_text(ctx, text, len, old_active))
-        flags |= value;
-    else flags &= ~value;
-    return flags;
-}
 NK_API nk_bool
 nk_checkbox_text(struct nk_context *ctx, const char *text, int len, nk_bool *active)
 {
@@ -313,11 +299,6 @@ nk_checkbox_flags_text(struct nk_context *ctx, const char *text, int len,
 NK_API nk_bool nk_check_label(struct nk_context *ctx, const char *label, nk_bool active)
 {
     return nk_check_text(ctx, label, nk_strlen(label), active);
-}
-NK_API unsigned int nk_check_flags_label(struct nk_context *ctx, const char *label,
-    unsigned int flags, unsigned int value)
-{
-    return nk_check_flags_text(ctx, label, nk_strlen(label), flags, value);
 }
 NK_API nk_bool nk_checkbox_label(struct nk_context *ctx, const char *label, nk_bool *active)
 {
@@ -394,30 +375,6 @@ nk_option_text_align(struct nk_context *ctx, const char *text, int len, nk_bool 
     return is_active;
 }
 NK_API nk_bool
-nk_radio_text(struct nk_context *ctx, const char *text, int len, nk_bool *active)
-{
-    int old_value;
-    NK_ASSERT(ctx);
-    NK_ASSERT(text);
-    NK_ASSERT(active);
-    if (!ctx || !text || !active) return 0;
-    old_value = *active;
-    *active = nk_option_text(ctx, text, len, old_value);
-    return old_value != *active;
-}
-NK_API nk_bool
-nk_radio_text_align(struct nk_context *ctx, const char *text, int len, nk_bool *active, nk_flags widget_alignment, nk_flags text_alignment)
-{
-    int old_value;
-    NK_ASSERT(ctx);
-    NK_ASSERT(text);
-    NK_ASSERT(active);
-    if (!ctx || !text || !active) return 0;
-    old_value = *active;
-    *active = nk_option_text_align(ctx, text, len, old_value, widget_alignment, text_alignment);
-    return old_value != *active;
-}
-NK_API nk_bool
 nk_option_label(struct nk_context *ctx, const char *label, nk_bool active)
 {
     return nk_option_text(ctx, label, nk_strlen(label), active);
@@ -426,15 +383,5 @@ NK_API nk_bool
 nk_option_label_align(struct nk_context *ctx, const char *label, nk_bool active, nk_flags widget_alignment, nk_flags text_alignment)
 {
     return nk_option_text_align(ctx, label, nk_strlen(label), active, widget_alignment, text_alignment);
-}
-NK_API nk_bool
-nk_radio_label(struct nk_context *ctx, const char *label, nk_bool *active)
-{
-    return nk_radio_text(ctx, label, nk_strlen(label), active);
-}
-NK_API nk_bool
-nk_radio_label_align(struct nk_context *ctx, const char *label, nk_bool *active, nk_flags widget_alignment, nk_flags text_alignment)
-{
-    return nk_radio_text_align(ctx, label, nk_strlen(label), active, widget_alignment, text_alignment);
 }
 

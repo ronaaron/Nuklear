@@ -475,23 +475,6 @@ nk_property_float(struct nk_context *ctx, const char *name,
     *val = variant.value.f;
     return changed;
 }
-NK_API nk_bool
-nk_property_double(struct nk_context *ctx, const char *name,
-    double min, double *val, double max, double step, float inc_per_pixel)
-{
-    struct nk_property_variant variant;
-    nk_bool changed;
-    NK_ASSERT(ctx);
-    NK_ASSERT(name);
-    NK_ASSERT(val);
-
-    if (!ctx || !ctx->current || !name || !val) return nk_false;
-    variant = nk_property_variant_double(*val, min, max, step);
-    nk_property(ctx, name, &variant, inc_per_pixel, NK_FILTER_FLOAT);
-    changed = variant.value.d != *val;
-    *val = variant.value.d;
-    return changed;
-}
 NK_API int
 nk_propertyi(struct nk_context *ctx, const char *name, int min, int val,
     int max, int step, float inc_per_pixel)

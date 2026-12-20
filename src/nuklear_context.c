@@ -74,16 +74,6 @@ nk_init(struct nk_context *ctx, const struct nk_allocator *alloc,
     ctx->use_pool = nk_true;
     return 1;
 }
-#ifdef NK_INCLUDE_COMMAND_USERDATA
-NK_API void
-nk_set_user_data(struct nk_context *ctx, nk_handle handle)
-{
-    if (!ctx) return;
-    ctx->userdata = handle;
-    if (ctx->current)
-        ctx->current->buffer.userdata = handle;
-}
-#endif
 NK_API void
 nk_set_display_size(struct nk_context *ctx, float width, float height)
 {
@@ -95,15 +85,6 @@ nk_set_display_size(struct nk_context *ctx, float width, float height)
     ctx->display_bounds.y = 0;
     ctx->display_bounds.w = width;
     ctx->display_bounds.h = height;
-}
-NK_API void
-nk_set_display_bounds(struct nk_context *ctx, struct nk_rect bounds)
-{
-    NK_ASSERT(ctx);
-    if (!ctx) return;
-    if (bounds.w < 0) bounds.w = 0;
-    if (bounds.h < 0) bounds.h = 0;
-    ctx->display_bounds = bounds;
 }
 NK_API void
 nk_free(struct nk_context *ctx)

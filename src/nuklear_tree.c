@@ -337,13 +337,6 @@ nk_tree_element_push_hashed(struct nk_context *ctx, enum nk_tree_type type,
 {
     return nk_tree_element_base(ctx, type, 0, title, initial_state, selected, hash, len, seed);
 }
-NK_API nk_bool
-nk_tree_element_image_push_hashed(struct nk_context *ctx, enum nk_tree_type type,
-    struct nk_image img, const char *title, enum nk_collapse_states initial_state,
-    nk_bool *selected, const char *hash, int len,int seed)
-{
-    return nk_tree_element_base(ctx, type, &img, title, initial_state, selected, hash, len, seed);
-}
 NK_API void
 nk_tree_element_pop(struct nk_context *ctx)
 {

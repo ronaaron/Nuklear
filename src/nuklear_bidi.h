@@ -48,8 +48,6 @@ struct nk_bidi_row {
 };
 
 NK_LIB struct nk_bidi_row nk_bidi_first_row(const char *text, int bytes);
-NK_LIB nk_bool nk_bidi_next_row(struct nk_bidi_row *row, const char *end);
-NK_LIB struct nk_bidi_row nk_bidi_cursor_row(const char *text, int bytes, int cursor);
 NK_LIB float nk_bidi_offset(const struct nk_bidi_line *line, float width);
 
 NK_INTERN void nk_bidi_row_read(struct nk_bidi_row *row, const char *end);

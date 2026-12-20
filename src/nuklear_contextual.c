@@ -183,12 +183,6 @@ nk_contextual_item_symbol_text(struct nk_context *ctx, enum nk_symbol_type symbo
     }
     return nk_false;
 }
-NK_API nk_bool
-nk_contextual_item_symbol_label(struct nk_context *ctx, enum nk_symbol_type symbol,
-    const char *text, nk_flags align)
-{
-    return nk_contextual_item_symbol_text(ctx, symbol, text, nk_strlen(text), align);
-}
 NK_API void
 nk_contextual_close(struct nk_context *ctx)
 {

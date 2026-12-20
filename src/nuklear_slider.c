@@ -234,11 +234,6 @@ nk_slider_float(struct nk_context *ctx, float min_value, float *value, float max
                 old_value, max_value, value_step, &style->slider, in, style->font);
     return (old_value > *value || old_value < *value);
 }
-NK_API float
-nk_slide_float(struct nk_context *ctx, float min, float val, float max, float step)
-{
-    nk_slider_float(ctx, min, &val, max, step); return val;
-}
 NK_API int
 nk_slide_int(struct nk_context *ctx, int min, int val, int max, int step)
 {

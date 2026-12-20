@@ -1416,11 +1416,6 @@ nk__draw_begin(const struct nk_context *ctx,
     return nk__draw_list_begin(&ctx->draw_list, buffer);
 }
 NK_API const struct nk_draw_command*
-nk__draw_end(const struct nk_context *ctx, const struct nk_buffer *buffer)
-{
-    return nk__draw_list_end(&ctx->draw_list, buffer);
-}
-NK_API const struct nk_draw_command*
 nk__draw_next(const struct nk_draw_command *cmd,
     const struct nk_buffer *buffer, const struct nk_context *ctx)
 {

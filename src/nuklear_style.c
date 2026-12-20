@@ -53,11 +53,6 @@ NK_GLOBAL const char *nk_color_names[NK_COLOR_COUNT] = {
 #undef NK_COLOR
 };
 
-NK_API const char*
-nk_style_get_color_by_name(enum nk_style_colors c)
-{
-    return nk_color_names[c];
-}
 NK_API struct nk_style_item
 nk_style_item_color(struct nk_color col)
 {
@@ -72,14 +67,6 @@ nk_style_item_image(struct nk_image img)
     struct nk_style_item i;
     i.type = NK_STYLE_ITEM_IMAGE;
     i.data.image = img;
-    return i;
-}
-NK_API struct nk_style_item
-nk_style_item_nine_slice(struct nk_nine_slice slice)
-{
-    struct nk_style_item i;
-    i.type = NK_STYLE_ITEM_NINE_SLICE;
-    i.data.slice = slice;
     return i;
 }
 NK_API struct nk_style_item
@@ -839,39 +826,6 @@ NK_API nk_bool NK_STYLE_POP_IMPLEMENATION(vec2, vectors)
 NK_API nk_bool NK_STYLE_POP_IMPLEMENATION(flags,flags)
 NK_API nk_bool NK_STYLE_POP_IMPLEMENATION(color,colors)
 
-NK_API nk_bool
-nk_style_set_cursor(struct nk_context *ctx, enum nk_style_cursor c)
-{
-    struct nk_style *style;
-    NK_ASSERT(ctx);
-    if (!ctx) return 0;
-    style = &ctx->style;
-    if (style->cursors[c]) {
-        style->cursor_active = style->cursors[c];
-        return 1;
-    }
-    return 0;
-}
-NK_API void
-nk_style_show_cursor(struct nk_context *ctx)
-{
-    ctx->style.cursor_visible = nk_true;
-}
-NK_API void
-nk_style_hide_cursor(struct nk_context *ctx)
-{
-    ctx->style.cursor_visible = nk_false;
-}
-NK_API void
-nk_style_load_cursor(struct nk_context *ctx, enum nk_style_cursor cursor,
-    const struct nk_cursor *c)
-{
-    struct nk_style *style;
-    NK_ASSERT(ctx);
-    if (!ctx) return;
-    style = &ctx->style;
-    style->cursors[cursor] = c;
-}
 NK_API void
 nk_style_load_all_cursors(struct nk_context *ctx, const struct nk_cursor *cursors)
 {
