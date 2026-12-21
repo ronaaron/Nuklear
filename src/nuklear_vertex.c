@@ -1130,14 +1130,10 @@ nk_draw_list_add_special(struct nk_draw_list* list, const struct nk_command_spec
 	struct nk_draw_command *cmd = nk_draw_list_push_command(list, nk_null_rect, list->config.tex_null.texture);
 	if (cmd)
 	{
-		if (!list->cmd_count) {
-        	nk_draw_list_push_command(list, nk_null_rect, list->config.tex_null.texture);
-		} else {
-			struct nk_draw_command *prev = nk_draw_list_command_last(list);
-			nk_draw_list_push_command(list, prev->clip_rect, prev->texture);
-		}
+		/* Finish this command before the next push can relocate the buffer. */
 		cmd->special = s->command;
-		cmd->userdata.ptr = (void*) s;
+		cmd->userdata.ptr = (void*)s;
+		nk_draw_list_push_command(list, cmd->clip_rect, cmd->texture);
 	}
 #else
     NK_UNUSED(s);
