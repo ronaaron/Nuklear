@@ -333,7 +333,15 @@ nk_do_edit(nk_flags *state, struct nk_command_buffer *out,
 
         /* mouse click handler */
         is_hovered = (char)nk_input_is_mouse_hovering_rect(in, area);
-        if (select_all) {
+        const struct nk_mouse_button *gesture = &in->mouse.buttons[NK_BUTTON_DOUBLE];
+        if ((flags & NK_EDIT_SELECTABLE) && gesture->clicked &&
+            (gesture->down || gesture->clicked > 1) &&
+            NK_INBOX(gesture->clicked_pos.x, gesture->clicked_pos.y, clip.x, clip.y, clip.w, clip.h)) {
+            nk_textedit_click(edit, gesture->clicked_pos.x - area.x + edit->scrollbar.x,
+                gesture->clicked_pos.y - area.y + edit->scrollbar.y, font, row_height, allocator);
+            nk_textedit_select_word(edit);
+            cursor_follow = nk_true;
+        } else if (select_all) {
             nk_textedit_select_all(edit);
         } else if (is_hovered && in->mouse.buttons[NK_BUTTON_LEFT].down &&
             in->mouse.buttons[NK_BUTTON_LEFT].clicked) {

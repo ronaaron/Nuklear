@@ -28864,18 +28864,46 @@ nk_textedit_move_to_last(struct nk_text_edit *state)
     }
 }
 NK_INTERN int
-nk_is_word_boundary( struct nk_text_edit *state, int idx)
+nk_textedit_separator(nk_rune c)
 {
-    int len;
-    nk_rune c;
-    if (idx < 0) return 1;
-    if (!nk_str_at_rune(&state->string, idx, &c, &len)) return 1;
 #ifndef NK_IS_WORD_BOUNDARY
     return (c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' ||
             c == '\v' || c == 0x3000);
 #else
     return NK_IS_WORD_BOUNDARY(c);
 #endif
+}
+NK_INTERN int
+nk_is_word_boundary( struct nk_text_edit *state, int idx)
+{
+    int len;
+    nk_rune c;
+    if (idx < 0) return 1;
+    if (!nk_str_at_rune(&state->string, idx, &c, &len)) return 1;
+    return nk_textedit_separator(c);
+}
+
+/* Expand a hit-tested caret to its logical UTF-8 word. A caret immediately
+ * after the last letter belongs to that word as well. */
+NK_INTERN void
+nk_textedit_select_word(struct nk_text_edit *edit)
+{
+    const char *text = nk_str_get_const(&edit->string);
+    int bytes = nk_str_len_char(&edit->string);
+    int offset = 0, index = 0, start = 0;
+    while (offset < bytes) {
+        nk_rune rune;
+        int size = nk_utf_decode(text + offset, &rune, bytes - offset);
+        if (!size) break;
+        if (nk_textedit_separator(rune)) {
+            if (index >= edit->cursor) break;
+            start = index + 1;
+        }
+        offset += size;
+        ++index;
+    }
+    edit->select_start = start;
+    edit->cursor = edit->select_end = index;
 }
 NK_INTERN int
 nk_textedit_move_to_word_previous(struct nk_text_edit *state)
@@ -29961,7 +29989,15 @@ nk_do_edit(nk_flags *state, struct nk_command_buffer *out,
 
         /* mouse click handler */
         is_hovered = (char)nk_input_is_mouse_hovering_rect(in, area);
-        if (select_all) {
+        const struct nk_mouse_button *gesture = &in->mouse.buttons[NK_BUTTON_DOUBLE];
+        if ((flags & NK_EDIT_SELECTABLE) && gesture->clicked &&
+            (gesture->down || gesture->clicked > 1) &&
+            NK_INBOX(gesture->clicked_pos.x, gesture->clicked_pos.y, clip.x, clip.y, clip.w, clip.h)) {
+            nk_textedit_click(edit, gesture->clicked_pos.x - area.x + edit->scrollbar.x,
+                gesture->clicked_pos.y - area.y + edit->scrollbar.y, font, row_height, allocator);
+            nk_textedit_select_word(edit);
+            cursor_follow = nk_true;
+        } else if (select_all) {
             nk_textedit_select_all(edit);
         } else if (is_hovered && in->mouse.buttons[NK_BUTTON_LEFT].down &&
             in->mouse.buttons[NK_BUTTON_LEFT].clicked) {
