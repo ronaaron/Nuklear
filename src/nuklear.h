@@ -3041,7 +3041,8 @@ enum nk_edit_flags {
     NK_EDIT_ALWAYS_INSERT_MODE      = NK_FLAG(9),
     NK_EDIT_MULTILINE               = NK_FLAG(10),
     NK_EDIT_GOTO_END_ON_ACTIVATE    = NK_FLAG(11),
-    NK_EDIT_WRAP                    = NK_FLAG(12)
+    NK_EDIT_WRAP                    = NK_FLAG(12),
+    NK_EDIT_RESIZE_GRIP             = NK_FLAG(13)
 };
 enum nk_edit_types {
     NK_EDIT_SIMPLE  = NK_EDIT_ALWAYS_INSERT_MODE,
@@ -3061,6 +3062,11 @@ NK_API nk_flags nk_edit_string(struct nk_context*, nk_flags, char *buffer, int *
 NK_API nk_flags nk_edit_buffer(struct nk_context*, nk_flags, struct nk_text_edit*, nk_plugin_filter);
 NK_API void nk_edit_focus(struct nk_context*, nk_flags flags);
 NK_API void nk_edit_unfocus(struct nk_context*);
+/* Optional stable ID for the next edit, scoped to its window. Zero uses draw order. */
+NK_API void nk_edit_resize_id(struct nk_context*, nk_hash);
+/* True with the requested slot height while dragging or on release of the last edit's grip.
+ * Apply this height to the next layout pass; the current slot has already been allocated. */
+NK_API nk_bool nk_edit_resize_height(const struct nk_context*, float *height);
 /* =============================================================================
  *
  *                                  CHART
@@ -5099,6 +5105,7 @@ struct nk_window {
     struct nk_property_state property;
     struct nk_popup_state popup;
     struct nk_edit_state edit;
+    unsigned int edit_resize_seq;
     unsigned int scrolled;
     nk_bool widgets_disabled;
 
@@ -5245,6 +5252,14 @@ struct nk_pool {
     nk_size cap;
 };
 
+struct nk_edit_resize_state {
+    struct nk_window *window;
+    nk_hash next_id, id;
+    unsigned int index, frame;
+    float start_y, start_height, height;
+    nk_bool resized;
+};
+
 struct nk_context {
 /* public: can be accessed freely */
     struct nk_input input;
@@ -5274,6 +5289,7 @@ struct nk_context {
      * each window for temporary use cases, so I only provide *one* instance
      * for all windows. This works because the content is cleared anyway */
     struct nk_text_edit text_edit;
+    struct nk_edit_resize_state edit_resize;
     /* draw buffer used for overlay drawing operation like cursor */
     struct nk_command_buffer overlay;
 

@@ -78,6 +78,9 @@ nk_input_button(struct nk_context *ctx, enum nk_buttons id, int x, int y, nk_boo
     in = &ctx->input;
     if (in->mouse.buttons[id].down == down) return;
 
+    if (id == NK_BUTTON_LEFT && down)
+        ctx->edit_resize.window = 0;
+
     btn = &in->mouse.buttons[id];
     btn->clicked_pos.x = (float)x;
     btn->clicked_pos.y = (float)y;

@@ -126,6 +126,11 @@ nk_clear(struct nk_context *ctx)
     ctx->style.cursor_active = ctx->style.cursors[NK_CURSOR_ARROW];
     NK_MEMSET(&ctx->overlay, 0, sizeof(ctx->overlay));
 
+    if (ctx->edit_resize.frame != ctx->seq)
+        ctx->edit_resize.window = 0;
+    ctx->edit_resize.next_id = 0;
+    ctx->edit_resize.resized = nk_false;
+
     /* garbage collector */
     iter = ctx->begin;
     while (iter) {

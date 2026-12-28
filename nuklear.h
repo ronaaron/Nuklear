@@ -3231,7 +3231,8 @@ enum nk_edit_flags {
     NK_EDIT_ALWAYS_INSERT_MODE      = NK_FLAG(9),
     NK_EDIT_MULTILINE               = NK_FLAG(10),
     NK_EDIT_GOTO_END_ON_ACTIVATE    = NK_FLAG(11),
-    NK_EDIT_WRAP                    = NK_FLAG(12)
+    NK_EDIT_WRAP                    = NK_FLAG(12),
+    NK_EDIT_RESIZE_GRIP             = NK_FLAG(13)
 };
 enum nk_edit_types {
     NK_EDIT_SIMPLE  = NK_EDIT_ALWAYS_INSERT_MODE,
@@ -3251,6 +3252,11 @@ NK_API nk_flags nk_edit_string(struct nk_context*, nk_flags, char *buffer, int *
 NK_API nk_flags nk_edit_buffer(struct nk_context*, nk_flags, struct nk_text_edit*, nk_plugin_filter);
 NK_API void nk_edit_focus(struct nk_context*, nk_flags flags);
 NK_API void nk_edit_unfocus(struct nk_context*);
+/* Optional stable ID for the next edit, scoped to its window. Zero uses draw order. */
+NK_API void nk_edit_resize_id(struct nk_context*, nk_hash);
+/* True with the requested slot height while dragging or on release of the last edit's grip.
+ * Apply this height to the next layout pass; the current slot has already been allocated. */
+NK_API nk_bool nk_edit_resize_height(const struct nk_context*, float *height);
 /* =============================================================================
  *
  *                                  CHART
@@ -5289,6 +5295,7 @@ struct nk_window {
     struct nk_property_state property;
     struct nk_popup_state popup;
     struct nk_edit_state edit;
+    unsigned int edit_resize_seq;
     unsigned int scrolled;
     nk_bool widgets_disabled;
 
@@ -5435,6 +5442,14 @@ struct nk_pool {
     nk_size cap;
 };
 
+struct nk_edit_resize_state {
+    struct nk_window *window;
+    nk_hash next_id, id;
+    unsigned int index, frame;
+    float start_y, start_height, height;
+    nk_bool resized;
+};
+
 struct nk_context {
 /* public: can be accessed freely */
     struct nk_input input;
@@ -5464,6 +5479,7 @@ struct nk_context {
      * each window for temporary use cases, so I only provide *one* instance
      * for all windows. This works because the content is cleared anyway */
     struct nk_text_edit text_edit;
+    struct nk_edit_resize_state edit_resize;
     /* draw buffer used for overlay drawing operation like cursor */
     struct nk_command_buffer overlay;
 
@@ -19905,6 +19921,9 @@ nk_input_button(struct nk_context *ctx, enum nk_buttons id, int x, int y, nk_boo
     in = &ctx->input;
     if (in->mouse.buttons[id].down == down) return;
 
+    if (id == NK_BUTTON_LEFT && down)
+        ctx->edit_resize.window = 0;
+
     btn = &in->mouse.buttons[id];
     btn->clicked_pos.x = (float)x;
     btn->clicked_pos.y = (float)y;
@@ -21120,6 +21139,11 @@ nk_clear(struct nk_context *ctx)
     ctx->style.cursor_active = ctx->style.cursors[NK_CURSOR_ARROW];
     NK_MEMSET(&ctx->overlay, 0, sizeof(ctx->overlay));
 
+    if (ctx->edit_resize.frame != ctx->seq)
+        ctx->edit_resize.window = 0;
+    ctx->edit_resize.next_id = 0;
+    ctx->edit_resize.resized = nk_false;
+
     /* garbage collector */
     iter = ctx->begin;
     while (iter) {
@@ -22172,6 +22196,7 @@ nk_panel_end(struct nk_context *ctx)
         window->property.prev = window->property.active;
         window->property.seq = 0;
     }
+    window->edit_resize_seq = 0;
     /* edit garbage collector */
     if (window->edit.active && window->edit.old != window->edit.seq &&
        window->edit.active == window->edit.prev) {
@@ -30539,6 +30564,70 @@ nk_edit_string(struct nk_context *ctx, nk_flags flags,
         win->edit.scrollbar.y = (nk_uint)edit->scrollbar.y;
     } return state;
 }
+NK_API void
+nk_edit_resize_id(struct nk_context *ctx, nk_hash id)
+{
+    if (ctx) ctx->edit_resize.next_id = id;
+}
+
+NK_API nk_bool
+nk_edit_resize_height(const struct nk_context *ctx, float *height)
+{
+    if (!ctx || !height || !ctx->edit_resize.resized) return nk_false;
+    *height = ctx->edit_resize.height;
+    return nk_true;
+}
+
+static nk_bool
+nk_edit_resize_handle(struct nk_context *ctx, struct nk_rect grip,
+    float height, nk_hash id, enum nk_widget_layout_states state, nk_bool enabled)
+{
+    struct nk_edit_resize_state *resize = &ctx->edit_resize;
+    struct nk_window *win = ctx->current;
+    const struct nk_mouse_button *left = &ctx->input.mouse.buttons[NK_BUTTON_LEFT];
+    const unsigned int index = id ? 0 : ++win->edit_resize_seq;
+    nk_bool captured = resize->window == win && resize->id == id && resize->index == index;
+    struct nk_rect hit;
+    nk_bool hovered;
+    if (!enabled) {
+        if (captured) resize->window = 0;
+        return nk_false;
+    }
+
+    nk_unify(&hit, &win->layout->clip, grip.x, grip.y, grip.x + grip.w, grip.y + grip.h);
+    hovered = state != NK_WIDGET_INVALID && nk_input_is_mouse_hovering_rect(&ctx->input, hit);
+    if (!resize->window && state != NK_WIDGET_INVALID && left->down && left->clicked &&
+        NK_INBOX(left->clicked_pos.x, left->clicked_pos.y, hit.x, hit.y, hit.w, hit.h)) {
+        resize->window = win;
+        resize->id = id;
+        resize->index = index;
+        resize->start_y = left->clicked_pos.y;
+        resize->start_height = height;
+        captured = nk_true;
+    }
+    if (captured) {
+        resize->frame = ctx->seq;
+        if (left->down || left->clicked) {
+            float y = left->down ? ctx->input.mouse.pos.y : left->clicked_pos.y;
+            resize->height = resize->start_height + y - resize->start_y;
+            resize->resized = nk_true;
+        }
+        if (!left->down) resize->window = 0;
+    }
+    return hovered || captured;
+}
+
+static void
+nk_edit_draw_resize_grip(struct nk_command_buffer *out, struct nk_rect grip, struct nk_color color)
+{
+    const float step = grip.w / 7.0f;
+    const float x = grip.x + 6 * step;
+    const float y = grip.y + 6 * step;
+    if (step <= 0) return;
+    nk_stroke_line(out, x - 4 * step, y, x, y - 4 * step, 1, color);
+    nk_stroke_line(out, x - 2 * step, y, x, y - 2 * step, 1, color);
+}
+
 NK_API nk_flags
 nk_edit_buffer(struct nk_context *ctx, nk_flags flags,
     struct nk_text_edit *edit, nk_plugin_filter filter)
@@ -30548,7 +30637,9 @@ nk_edit_buffer(struct nk_context *ctx, nk_flags flags,
     struct nk_input *in;
 
     enum nk_widget_layout_states state;
-    struct nk_rect bounds;
+    struct nk_rect bounds, grip;
+    nk_bool grip_hot = nk_false;
+    nk_hash resize_id;
 
     nk_flags ret_flags = 0;
     unsigned char prev_state;
@@ -30559,14 +30650,29 @@ nk_edit_buffer(struct nk_context *ctx, nk_flags flags,
     NK_ASSERT(edit);
     NK_ASSERT(ctx->current);
     NK_ASSERT(ctx->current->layout);
-    if (!ctx || !ctx->current || !ctx->current->layout)
+    if (!ctx || !edit || !ctx->current || !ctx->current->layout)
         return 0;
 
     win = ctx->current;
     style = &ctx->style;
     state = nk_widget(&bounds, ctx);
-    if (!state) return state;
-    else if (state == NK_WIDGET_DISABLED)
+    resize_id = ctx->edit_resize.next_id;
+    ctx->edit_resize.next_id = 0;
+    ctx->edit_resize.resized = nk_false;
+    if (flags & NK_EDIT_RESIZE_GRIP) {
+        const float size = NK_MAX(0, NK_MIN(14, NK_MIN(bounds.w, bounds.h)));
+        const nk_bool enabled = !win->widgets_disabled &&
+            !(win->layout->flags & NK_WINDOW_NOT_INTERACTIVE) &&
+            (win == ctx->active || win->parent);
+        grip = nk_rect(bounds.x + bounds.w - size, bounds.y + bounds.h - size, size, size);
+        grip_hot = nk_edit_resize_handle(ctx, grip, bounds.h, resize_id, state, enabled);
+    }
+    if (!state) {
+        if (ctx->edit_resize.resized && style->cursors[NK_CURSOR_RESIZE_VERTICAL])
+            style->cursor_active = style->cursors[NK_CURSOR_RESIZE_VERTICAL];
+        return state;
+    }
+    if (state == NK_WIDGET_DISABLED)
         flags |= NK_EDIT_READ_ONLY;
     in = (win->layout->flags & NK_WINDOW_ROM) ? 0 : &ctx->input;
 
@@ -30587,12 +30693,18 @@ nk_edit_buffer(struct nk_context *ctx, nk_flags flags,
 
     filter = (!filter) ? nk_filter_default: filter;
     prev_state = (unsigned char)edit->active;
-    in = (flags & NK_EDIT_READ_ONLY) ? 0: in;
+    in = ((flags & NK_EDIT_READ_ONLY) || ctx->edit_resize.resized) ? 0 : in;
     ret_flags = nk_do_edit(&ctx->last_widget_state, &win->buffer, bounds, flags,
                     filter, edit, &style->edit, in, style->font);
 
-    if (ctx->last_widget_state & NK_WIDGET_STATE_HOVER)
-        ctx->style.cursor_active = ctx->style.cursors[NK_CURSOR_TEXT];
+    if (flags & NK_EDIT_RESIZE_GRIP) {
+        struct nk_color color = grip_hot ? style->edit.text_hover : style->edit.text_normal;
+        nk_edit_draw_resize_grip(&win->buffer, grip, nk_rgb_factor(color, style->edit.color_factor));
+    }
+    if (grip_hot && style->cursors[NK_CURSOR_RESIZE_VERTICAL])
+        style->cursor_active = style->cursors[NK_CURSOR_RESIZE_VERTICAL];
+    else if (ctx->last_widget_state & NK_WIDGET_STATE_HOVER)
+        style->cursor_active = style->cursors[NK_CURSOR_TEXT];
     if (edit->active && prev_state != edit->active) {
         /* current edit is now hot */
         win->edit.active = nk_true;
